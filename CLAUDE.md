@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Personal Mac toolkit: small tools that fix everyday annoyances on the owner's Mac. Start with
+vibe-toolkit: small personal tools that fix everyday annoyances on the owner's Mac. Start with
 `README.md` (what each tool is, how it's installed), then the tool's own `README.md` and
 `NOTES.md` before changing it. Open work is in `BACKLOG.md`.
 

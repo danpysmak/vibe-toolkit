@@ -1,4 +1,4 @@
-# Mac toolkit
+# vibe-toolkit
 
 Small personal tools that fix everyday annoyances on my Mac. Each tool sits in its own folder,
 installs with one script, updates in place when you run that script again, and can be fully
@@ -26,7 +26,7 @@ why it's built the way it is, what was tried and rejected, and known issues.
 Clone the repo on the Mac once:
 
 ```bash
-git clone https://github.com/<you>/mac-toolkit.git ~/mac-toolkit && cd ~/mac-toolkit
+git clone https://github.com/danpysmak/vibe-toolkit.git ~/vibe-toolkit && cd ~/vibe-toolkit
 ```
 
 | Tool | Install or update | Remove |
