@@ -1,7 +1,10 @@
 #!/bin/bash
 # Exercises install.sh / layout-fix-uninstall.sh in a throwaway HOME with stand-ins for macOS commands.
+# Linux only (the cloud sandbox): it fakes /Applications/Hammerspoon.app with sudo.
+# Run: bash layout-fix/test/install-test.sh
 set -u
-PKG=/home/vercel-sandbox/reclaimly-gtm-v1/.context/layout-fix
+PKG=$(cd "$(dirname "$0")/.." && pwd)
+bash "$PKG/build.sh" >/dev/null
 T=$(mktemp -d); STUB=$T/stub; mkdir -p "$STUB"; LOG=$T/log; DEF=$T/defaults; mkdir -p "$DEF"
 export LOG DEF
 cat > "$STUB/open" <<'S'
