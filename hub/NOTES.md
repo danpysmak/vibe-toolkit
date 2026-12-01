@@ -1,0 +1,102 @@
+# hub: maintainer notes
+
+How Vibe Toolkit is put together, and why. User-facing docs are in `../README.md`; the tool
+contract is in `../CLAUDE.md`.
+
+## What it is
+
+- `hub.lua` runs inside Hammerspoon. It loads every tool in `~/.hammerspoon/vibe-toolkit/tools/`,
+  starts the ones that are on, and draws one menu bar icon with a row per tool. It knows nothing
+  about what a tool does: it calls `start`, `stop`, `status`, `badge` and `menu`.
+- `../vibe-toolkit` is the package manager: it copies tools in, moves pre-toolkit installs in,
+  writes the `init.lua` lines, restarts Hammerspoon, and reads back what the hub reports.
+
+## Why it runs inside Hammerspoon (owner's choice, 2026-12-01)
+
+Option A of the proposal in that session. The alternative considered closest was **B, a native
+SwiftUI hub app** (a Control Center-style panel with switches and a Settings window), rejected for
+now because:
+- Typing Nag and Layout Fix need Hammerspoon anyway (key watching, hotkeys, clipboard, layouts).
+  A separate app would have to mirror every tool's menu across processes.
+- Hammerspoon is signed by its developer, so its Accessibility permission survives our updates.
+  An app of ours would be ad-hoc signed, and macOS would ask for Accessibility again after every
+  update (telegram-mic-fix shows the same thing with the microphone).
+- Everything here builds and is tested in the Linux sandbox; a Swift app builds only on the Mac.
+- B can still be built later on the same tool contract.
+
+Also rejected: every tool keeping its own icon (10 tools = 10 icons), a personal Homebrew tap
+(release machinery, and Homebrew isn't meant to write into `~/.hammerspoon`), SwiftBar or
+Raycast as the control surface (another app; Raycast can't run the tools).
+
+## The menu (owner's decisions, 2026-12-01)
+
+- **One hub icon.** A tool gets its own icon only when pinned (Show in Menu Bar). Pinning is
+  optional: with nothing pinned, the hub icon is the only one. Typing Nag is pinned by default
+  (`pinned=yes`), because its count is the point of it.
+- **Every tool has both Pause for 1 Hour and Turn Off.** This reopened typing-nag 1.1's "no
+  indefinite pause" decision; the answer to "you'll forget it's off" is the hub icon's **dot**
+  (any tool paused, off or broken). The icon is greyed out when no tool runs.
+- **Every tool's menu has the same layout:** status line(s) · Pause / Turn Off (or Resume Now /
+  Turn On) · the tool's own items · Show in Menu Bar, Edit Settings…, Uninstall <Tool>…, Version.
+  A pinned icon opens the same menu as the row.
+- **Rows are quiet while on:** only "· Off", "· Paused until 15:30" or "· Didn't load" is added.
+- **Hammerspoon's own icon is hidden** (`hs.menuIcon(false)`), but only when Vibe Toolkit
+  installed Hammerspoon (the marker). Its Reload and Console are under Vibe Toolkit ▸. If the hub
+  fails to load, the `init.lua` lines turn Hammerspoon's icon back on, so something is always
+  visible.
+- Names and items are Title Case, like macOS menus ("Pause for 1 Hour", "Typing Nag").
+- Uninstall and Update run `vibe-toolkit` in a Terminal window (a self-deleting `.command` file,
+  so no Automation permission is needed): you see the ✓/✗ checks. Uninstalling the last tool says
+  that the menu (and Hammerspoon, if Vibe Toolkit installed it) goes too.
+- **A menu can't fail to open.** Every menu is built inside `pcall`, with a fallback that still
+  has Console, Reload and Uninstall (with Hammerspoon's icon hidden, it's the only way to them).
+  A tool's own items without a title or with a bad `fn` are dropped.
+
+## State
+
+All in Hammerspoon's settings (`hs.settings`), so it survives reloads and restarts:
+`vibeToolkit.<id>.off` (true = turned off), `.pausedUntil` (a wall-clock time, so it survives
+sleep; checked every 5 s and at load), `.pinned` (unset = the tool's default), `.loaded` (`ok` or
+`error: …`, for `vibe-toolkit`), plus `vibeToolkit.loadedAt` and `vibeToolkit.accessibility`.
+Tools keep their own keys under their own prefix (`typingNag.*`).
+
+## Things that look odd but are on purpose
+
+- **Each tool is loaded in its own `pcall`,** and so are `start`, `stop`, `status`, `badge` and
+  `menu`. Before Vibe Toolkit, a broken typing-nag module stopped `init.lua`, so layout-fix never
+  loaded. Now the broken tool's row says "Didn't load" with the reason, and the rest run.
+- **Saving a settings file reloads Hammerspoon** (a path watcher on `config/`, `.lua` files only,
+  debounced 0.5 s), then shows "Settings applied". Tools can't half-apply settings that way. A
+  file that doesn't parse isn't applied: an alert gives the line. That matters with TextEdit, which
+  autosaves half-typed files and turns quotes curly.
+- **Edit Settings… opens your default app for `.lua` files**, else Zed, Cursor or VS Code, and
+  TextEdit only last (each `open` that fails tries the next).
+- **Hammerspoon's icon line comes first in `init.lua`** (`hs.menuIcon(true)`, only when Vibe
+  Toolkit installed Hammerspoon), and the hub hides the icon once it's up. If anything in
+  `init.lua` fails before the hub loads, the icon stays visible.
+- **Login item:** `vibe-toolkit uninstall` opens `hammerspoon://vibe-toolkit-autolaunch-off`
+  before it removes a Hammerspoon that Vibe Toolkit installed; the hub then turns off
+  Hammerspoon's launch at login (only Hammerspoon itself can).
+- **When Accessibility gets turned on, the hub reloads Hammerspoon**, because key watchers created
+  without it don't start working by themselves.
+- **Menu row icons are centred in an 18×16 box** so the names line up whatever each icon's width.
+- **The dot is drawn into the icon image** (like Typing Nag's count), not set as a title, so macOS
+  pads it like every other icon.
+
+## Not done yet
+
+- **App tools in the hub.** `kind=app` tools are installed and listed by `vibe-toolkit`, but the
+  hub skips them. Plan for telegram-mic-fix 1.5: a `--set-enabled on|off` flag, a distributed
+  notification when its state changes, and hiding its own icon only while the hub is running (so
+  it's never invisible if Hammerspoon quits).
+- **Icons:** the hub's icon hasn't been chosen (without `icons/on.png` it shows "VT" as text,
+  which is only acceptable in development), and Layout Fix has none (its row has no image). Pick
+  both from `swift lib/make_icons.swift --sheet …` on the Mac.
+- Nothing here has run on the real Mac yet: menus, icon spacing, the dot, Terminal commands and
+  hiding Hammerspoon's icon are tested only against the strict stub.
+
+## Testing
+
+`lua hub/test/test.lua` (the menu, states, pausing, pinning, broken tools, Accessibility,
+settings, the real tools loaded as installed) and `bash test/install-test.sh` (the command, with
+the real `init.lua`, hub and tools run on the stub by the fake `open -a Hammerspoon`).

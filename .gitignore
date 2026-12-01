@@ -1,9 +1,8 @@
-# Build outputs: regenerated from the sources by each tool's build.sh / package.sh. Never commit them.
-typing-nag/install.sh
-layout-fix/install.sh
-*/share/
-typing-nag/sounds/*.wav
-layout-fix/test/cases.lua
+# Build outputs: regenerated from the sources. Never commit them.
+share/
+tools/*/share/
+tools/typing-nag/sounds/*.wav
+tools/layout-fix/test/cases.lua
 
 # macOS / editor noise
 .DS_Store
