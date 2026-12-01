@@ -366,7 +366,7 @@ do
   check("real tools: Typing Nag's own items", sim.find(items, "Typing Nag", "Sound", "club-bonk") and sim.find(items, "Typing Nag", "Voice Escalation"))
   check("real tools: Layout Fix's status", sim.find(items, "Layout Fix", "Select text, then press ⌘'") ~= nil)
   check("real tools: Layout Fix's shortcut is on", sim.hotkeys[1].on == true)
-  check("real tools: Layout Fix has no icon yet, so its row has none", items[1].image == nil)
+  check("real tools: each row has its tool's icon", items[1].image ~= nil and items[2].image ~= nil)
   sim.type(("x"):rep(60))
   check("real tools: Typing Nag nags", #sim.alerts == 1)
   check("real tools: its count is on its icon", kinds(sim.live()[2].icon) == "text,image")

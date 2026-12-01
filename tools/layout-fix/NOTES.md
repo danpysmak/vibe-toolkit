@@ -52,9 +52,9 @@ freshly opened browser. Tested live in TextEdit, Chrome, Firefox, VS Code and Ze
   Vibe Toolkit, each had its own installer and a `.layout-fix-installed-hammerspoon` /
   `.typing-nag-installed-hammerspoon` marker handed between them; `vibe-toolkit` turns either into
   `.vibe-toolkit-installed-hammerspoon` when it moves them in.
-- **No icon yet.** Its row in the hub has no image until one is picked and drawn on the Mac
-  (`tool.conf` suggests `keyboard`). It's not pinned by default: it's a shortcut, with nothing to
-  show in the menu bar.
+- **Icon: the `keyboard` SF Symbol** (1.1), drawn on the Mac by `lib/make_icons.swift`. Picked
+  over `globe`, `character.cursor.ibeam`, `arrow.left.arrow.right` and `textformat.abc`. It's not
+  pinned by default: it's a shortcut, with nothing to show in the menu bar.
 - **Nothing selected → nothing happens**, with a "Select the text first" hint. VS Code, Cursor
   and Zed copy the whole line on ⌘C without a selection. That copy is detected by its pasteboard
   label, or for `lineCopyApps` by being a single line ending in a newline.

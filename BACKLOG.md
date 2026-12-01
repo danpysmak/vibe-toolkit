@@ -6,13 +6,8 @@ fix and get an OK before building it or installing it on the Mac.
 ## Next: finish Vibe Toolkit (plan agreed 2026-12-01)
 
 The hub, the `vibe-toolkit` command, Typing Nag 1.5 and Layout Fix 1.1 are built and tested in
-the sandbox. Still to do:
+the sandbox (PR #1), with their icons drawn on the Mac. Still to do:
 
-- [ ] **Icons, on the Mac:** pick the hub icon and Layout Fix's from a sheet
-  (`swift lib/make_icons.swift --sheet /tmp/icons.png <symbol>…`), render them into
-  `hub/icons/` and `tools/layout-fix/icons/` (then add `icons` to its `files=`), and commit them
-  from the Mac (binary files sent through command output arrive corrupted). Until then the hub
-  shows "VT" as text.
 - [ ] **Telegram Mic Fix 1.5 in the hub:** a `--set-enabled on|off` flag, a notification when its
   state changes, and hiding its own icon only while the hub is running. Its row then gets Pause
   and Turn Off like the others. Mac only. (Its `package.sh` already stopped copying a zip to

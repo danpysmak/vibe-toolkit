@@ -7,6 +7,7 @@ bullets are what `vibe-toolkit install` and `update` print as "What's new". Writ
 - Layout Fix is now part of Vibe Toolkit, so it has a menu: Vibe Toolkit menu bar icon → Layout Fix. Pause it for an hour, or turn it off when an app needs ⌘' for itself.
 - The menu shows your shortcut. Edit Settings… opens your settings file, and saving it applies it right away.
 - A shortcut setting with a key that doesn't exist now shows as an error in the menu, instead of the shortcut silently not working.
+- It has its own icon in the menu (a keyboard), greyed out while it's paused or off.
 
 ## 1.0 — 2026-11-13
 - First release: select text typed in the wrong layout, press ⌘', and it's retyped in the other one (English ⇄ Russian). The keyboard layout switches too.

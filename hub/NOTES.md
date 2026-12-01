@@ -80,6 +80,10 @@ Tools keep their own keys under their own prefix (`typingNag.*`).
 - **When Accessibility gets turned on, the hub reloads Hammerspoon**, because key watchers created
   without it don't start working by themselves.
 - **Menu row icons are centred in an 18×16 box** so the names line up whatever each icon's width.
+- **The hub's icon is the `wrench.and.screwdriver` SF Symbol** (2026-12-01), drawn on the Mac
+  into `icons/` (alternatives on the sheet: `hammer`, `wand.and.stars`, `sparkles`,
+  `square.grid.2x2`, `slider.horizontal.3`). Without `icons/on.png` it would show "VT" as text,
+  which is only for development. Telegram Mic Fix's tuning fork is drawn too, for 1.5.
 - **The dot is drawn into the icon image** (like Typing Nag's count), not set as a title, so macOS
   pads it like every other icon.
 
@@ -89,9 +93,6 @@ Tools keep their own keys under their own prefix (`typingNag.*`).
   hub skips them. Plan for telegram-mic-fix 1.5: a `--set-enabled on|off` flag, a distributed
   notification when its state changes, and hiding its own icon only while the hub is running (so
   it's never invisible if Hammerspoon quits).
-- **Icons:** the hub's icon hasn't been chosen (without `icons/on.png` it shows "VT" as text,
-  which is only acceptable in development), and Layout Fix has none (its row has no image). Pick
-  both from `swift lib/make_icons.swift --sheet …` on the Mac.
 - Nothing here has run on the real Mac yet: menus, icon spacing, the dot, Terminal commands and
   hiding Hammerspoon's icon are tested only against the strict stub.
 
