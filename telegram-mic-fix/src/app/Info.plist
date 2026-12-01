@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>local.telegram-mic-fix</string>
+	<key>CFBundleName</key>
+	<string>Telegram Mic Fix</string>
+	<key>CFBundleDisplayName</key>
+	<string>Telegram Mic Fix</string>
+	<key>CFBundleExecutable</key>
+	<string>TelegramMicFix</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>__VERSION__</string>
+	<key>CFBundleVersion</key>
+	<string>__VERSION__</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>15.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Telegram Mic Fix passes your microphone to Telegram at 48 kHz while Telegram records, so voice messages play at the right speed.</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>Audio driver based on BlackHole 0.7.2 by Existential Audio (GPL-3.0).</string>
+</dict>
+</plist>
