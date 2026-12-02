@@ -56,30 +56,42 @@ func icons(_ name: String, _ out: String) {
   }
 }
 
-// A sheet to choose from: each candidate at menu bar size on a light and a dark strip, numbered,
-// with its name.
+// A sheet to choose from: each candidate large, then at menu bar size on a light and a dark strip,
+// numbered, with its name; six to a row. Names this macOS doesn't have are skipped.
 func sheet(_ out: String, _ names: [String]) {
-  let cell = NSSize(width: 150, height: 96), pad: CGFloat = 12
-  let size = NSSize(width: cell.width * CGFloat(names.count) + 2 * pad, height: cell.height + 2 * pad)
+  let known = names.filter { NSImage(systemSymbolName: $0, accessibilityDescription: nil) != nil }
+  for n in names where !known.contains(n) { print("skipped \(n): not an SF Symbol on this macOS") }
+  guard !known.isEmpty else { fatalError("none of those are SF Symbols") }
+  let perRow = 6, rows = (known.count + perRow - 1) / perRow, cols = min(perRow, known.count)
+  let cell = NSSize(width: 150, height: 150), pad: CGFloat = 12
+  let size = NSSize(width: cell.width * CGFloat(cols) + 2 * pad, height: cell.height * CGFloat(rows) + 2 * pad)
   let rep = bitmap(Int(size.width * 2), Int(size.height * 2))
   rep.size = size
   NSGraphicsContext.saveGraphicsState()
   NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
   NSColor.white.setFill(); NSRect(origin: .zero, size: size).fill()
-  for (i, name) in names.enumerated() {
-    let x = pad + CGFloat(i) * cell.width
+  func tinted(_ s: NSImage, _ color: NSColor) -> NSImage {
+    NSImage(size: s.size, flipped: false) { r in s.draw(in: r); color.set(); r.fill(using: .sourceAtop); return true }
+  }
+  for (i, name) in known.enumerated() {
+    let x = pad + CGFloat(i % perRow) * cell.width
+    let y = pad + CGFloat(rows - 1 - i / perRow) * cell.height  // first row at the top
+    // Large, to see the shape.
+    if let big = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+        .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 34, weight: .regular)) {
+      let t = tinted(big, .black)
+      t.draw(in: NSRect(x: x + (cell.width - big.size.width) / 2, y: y + 92 + (48 - big.size.height) / 2,
+                        width: big.size.width, height: big.size.height))
+    }
+    // Menu bar size, light and dark.
     for (j, dark) in [false, true].enumerated() {
-      let strip = NSRect(x: x + 10, y: pad + 40 + CGFloat(1 - j) * 26, width: cell.width - 20, height: 24)
+      let strip = NSRect(x: x + 10, y: y + 34 + CGFloat(1 - j) * 26, width: cell.width - 20, height: 24)
       (dark ? NSColor(white: 0.15, alpha: 1) : NSColor(white: 0.93, alpha: 1)).setFill(); strip.fill()
       let s = symbol(name)
-      let tinted = NSImage(size: s.size, flipped: false) { r in
-        s.draw(in: r); (dark ? NSColor.white : NSColor.black).set(); r.fill(using: .sourceAtop); return true
-      }
-      tinted.draw(in: NSRect(x: strip.midX - s.size.width / 2, y: strip.midY - s.size.height / 2,
-                             width: s.size.width, height: s.size.height))
+      tinted(s, dark ? .white : .black).draw(in: NSRect(x: strip.midX - s.size.width / 2, y: strip.midY - s.size.height / 2,
+                                                         width: s.size.width, height: s.size.height))
     }
-    let label = "\(i + 1). \(name)" as NSString
-    label.draw(at: NSPoint(x: x + 10, y: pad + 12), withAttributes: [.font: NSFont.systemFont(ofSize: 12)])
+    ("\(i + 1). \(name)" as NSString).draw(at: NSPoint(x: x + 10, y: y + 10), withAttributes: [.font: NSFont.systemFont(ofSize: 11)])
   }
   NSGraphicsContext.restoreGraphicsState()
   try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: out))

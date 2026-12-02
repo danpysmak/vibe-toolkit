@@ -5,7 +5,7 @@ fix and get an OK before building it or installing it on the Mac.
 
 ## Next: finish Vibe Toolkit (plan agreed 2026-12-01)
 
-The hub, the `vibe-toolkit` command, Typing Nag 1.5 and Layout Fix 1.1 are built and tested in
+The hub, the `vibe-toolkit` command, Typing Nag 1.5 and Language Fix 1.1 are built and tested in
 the sandbox (PR #1), with their icons drawn on the Mac. Still to do:
 
 - [ ] **Telegram Mic Fix 1.5 in the hub:** a `--set-enabled on|off` flag, a notification when its
@@ -14,7 +14,7 @@ the sandbox (PR #1), with their icons drawn on the Mac. Still to do:
   `~/Desktop`, on 2026-12-01: untested on the Mac.)
 - [ ] **Install on both Macs** (ask first): the Install line from `README.md`. On the Conductor
   Mac it moves typing nag 1.1 in; on the other Mac (the owner runs it) typing-nag 1.4, layout-fix
-  1.0 and telegram-mic-fix 1.4. Then check by eye: the menus, icon spacing, the dot, Hammerspoon's
+  1.0 (moving in as Language Fix) and telegram-mic-fix 1.4. Then check by eye: the menus, icon spacing, the dot, Hammerspoon's
   icon hidden, Edit Settings…, Uninstall in Terminal.
 
 ## Open bugs
@@ -41,7 +41,7 @@ the sandbox (PR #1), with their icons drawn on the Mac. Still to do:
 
 ## Follow-ups
 
-- [ ] **Add the original Automator workflow to `tools/layout-fix/reference/`.** The only exact
+- [ ] **Add the original Automator workflow to `tools/language-fix/reference/`.** The only exact
   copy of `Convert EN RU.workflow` is inside `layout-fix-1.0.zip`, which was moved off the Desktop
   by 2026-11-14 (originals may still be in the Trash). Terminal can't read the Trash (no Full Disk
   Access), so the owner has to look in Finder. Commit it from the Mac: copying it through command

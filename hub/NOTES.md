@@ -16,7 +16,7 @@ contract is in `../CLAUDE.md`.
 Option A of the proposal in that session. The alternative considered closest was **B, a native
 SwiftUI hub app** (a Control Center-style panel with switches and a Settings window), rejected for
 now because:
-- Typing Nag and Layout Fix need Hammerspoon anyway (key watching, hotkeys, clipboard, layouts).
+- Typing Nag and Language Fix need Hammerspoon anyway (key watching, hotkeys, clipboard, layouts).
   A separate app would have to mirror every tool's menu across processes.
 - Hammerspoon is signed by its developer, so its Accessibility permission survives our updates.
   An app of ours would be ad-hoc signed, and macOS would ask for Accessibility again after every
@@ -63,7 +63,7 @@ Tools keep their own keys under their own prefix (`typingNag.*`).
 ## Things that look odd but are on purpose
 
 - **Each tool is loaded in its own `pcall`,** and so are `start`, `stop`, `status`, `badge` and
-  `menu`. Before Vibe Toolkit, a broken typing-nag module stopped `init.lua`, so layout-fix never
+  `menu`. Before Vibe Toolkit, a broken typing-nag module stopped `init.lua`, so layout-fix (now Language Fix) never
   loaded. Now the broken tool's row says "Didn't load" with the reason, and the rest run.
 - **Saving a settings file reloads Hammerspoon** (a path watcher on `config/`, `.lua` files only,
   debounced 0.5 s), then shows "Settings applied". Tools can't half-apply settings that way. A

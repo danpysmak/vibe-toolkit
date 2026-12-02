@@ -81,14 +81,18 @@ installed_tools() {  # every tool installed through vibe-toolkit; with a kind, o
   done
   return 0
 }
-legacy_tools() {  # tools installed before Vibe Toolkit existed, by their old installers
-  local id
-  for id in typing-nag layout-fix; do [ -f "${HS}/${id}.lua" ] && echo "${id}"; done
+# Tools installed before Vibe Toolkit existed, by their old installers, under their old names:
+# Language Fix was called layout-fix then. LEGACY maps each tool to its old name.
+LEGACY="typing-nag:typing-nag language-fix:layout-fix"
+legacy_name() { local r; for r in ${LEGACY}; do if [ "${r%%:*}" = "$1" ]; then echo "${r#*:}"; return; fi; done; }
+legacy_tools() {  # the tools (by today's name) whose old install is still there
+  local r
+  for r in ${LEGACY}; do [ -f "${HS}/${r#*:}.lua" ] && echo "${r%%:*}"; done
   return 0
 }
 legacy_version() {
   local v
-  v=$(sed -n 's/^local VERSION = "\(.*\)"$/\1/p' "${HS}/$1.lua" 2>/dev/null || true)
+  v=$(sed -n 's/^local VERSION = "\(.*\)"$/\1/p' "${HS}/$(legacy_name "$1").lua" 2>/dev/null || true)
   echo "${v:-1.0}"  # 1.0 of typing nag predates version numbers
 }
 kind_of() { conf "${PKG}/tools/$1/tool.conf" kind; }
@@ -102,7 +106,7 @@ available_version() { changelog_version "${PKG}/tools/$1/CHANGELOG.md"; }
 installed_version() {
   local id="$1" app
   if [ -f "${ROOT}/tools/${id}/tool.conf" ]; then conf "${ROOT}/tools/${id}/tool.conf" version; return; fi
-  if [ -f "${HS}/${id}.lua" ]; then legacy_version "${id}"; return; fi
+  if [ -n "$(legacy_name "${id}")" ] && [ -f "${HS}/$(legacy_name "${id}").lua" ]; then legacy_version "${id}"; return; fi
   app=$(conf "${PKG:-/nonexistent}/tools/${id}/tool.conf" app)
   if [ -n "${app}" ] && [ -d "${HOME}/${app}" ]; then
     /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "${HOME}/${app}/Contents/Info.plist" 2>/dev/null || echo "?"
@@ -197,10 +201,10 @@ strip_init() {  # strip_init <tag>
   cat "${tmp}" > "${f}"; rm -f "${tmp}"
 }
 write_init() {  # writes our lines: the icon line first, the hub at the end; your lines in between
-  local f="${HS}/init.lua" id tmp
+  local f="${HS}/init.lua" r tmp
   mkdir -p "${HS}"; touch "${f}"
   strip_init vibe-toolkit
-  for id in typing-nag layout-fix; do strip_init "${id}"; done  # lines from the old installers
+  for r in ${LEGACY}; do strip_init "${r#*:}"; done  # lines from the old installers (old names)
   tmp=$(mktemp)
   {
     if [ -f "${MARKER}" ]; then echo "${INIT_ICON}"; fi
@@ -260,8 +264,9 @@ install_hs_tool() {  # copies a Hammerspoon tool into ${ROOT}/tools/<id>; the hu
   { grep -v '^version=' "${src}/tool.conf"; echo "version=$(available_version "${id}")"; } > "${dst}.new/tool.conf"
   rm -rf "${dst}"; mv "${dst}.new" "${dst}"
   # Your settings: created once, never overwritten. A tool from before Vibe Toolkit brings its own.
+  local old; old=$(legacy_name "${id}")
   if [ ! -f "${ROOT}/config/${id}.lua" ]; then
-    if [ -f "${HS}/${id}-config.lua" ]; then cp "${HS}/${id}-config.lua" "${ROOT}/config/${id}.lua"
+    if [ -n "${old}" ] && [ -f "${HS}/${old}-config.lua" ]; then cp "${HS}/${old}-config.lua" "${ROOT}/config/${id}.lua"
     elif [ -f "${src}/config.lua" ]; then cp "${src}/config.lua" "${ROOT}/config/${id}.lua"; fi
   fi
 }
@@ -269,9 +274,10 @@ install_hs_tool() {  # copies a Hammerspoon tool into ${ROOT}/tools/<id>; the hu
 # Once the new copies are in: the old installers' files go to the Trash, and their marker
 # ("this tool installed Hammerspoon") becomes Vibe Toolkit's.
 retire_legacy() {  # retire_legacy <ids>
-  local id f m
+  local id old f m
   for id in $1; do
-    for f in "${id}.lua" "${id}-config.lua" "${id}-uninstall.sh" "${id}-sounds" "${id}-icons"; do to_trash "${HS}/${f}"; done
+    old=$(legacy_name "${id}")
+    for f in "${old}.lua" "${old}-config.lua" "${old}-uninstall.sh" "${old}-sounds" "${old}-icons"; do to_trash "${HS}/${f}"; done
   done
   defaults delete "${DOMAIN}" typingNag.loadedAt >/dev/null 2>&1 || true
   defaults delete "${DOMAIN}" layoutFix.loadedAt >/dev/null 2>&1 || true
@@ -396,7 +402,11 @@ cmd_install() {
     hs_stop
     trap restart_hammerspoon EXIT
     for id in ${legacy}; do
-      say "Moving $(name_of "${id}") $(legacy_version "${id}") into Vibe Toolkit: your settings are kept, the old files go to the Trash."
+      if [ "$(legacy_name "${id}")" = "${id}" ]; then
+        say "Moving $(name_of "${id}") $(legacy_version "${id}") into Vibe Toolkit: your settings are kept, the old files go to the Trash."
+      else
+        say "Moving $(legacy_name "${id}") $(legacy_version "${id}") into Vibe Toolkit as $(name_of "${id}") (its new name): your settings are kept, the old files go to the Trash."
+      fi
     done
     if [ -z "${hub_old}" ]; then say "Installing Vibe Toolkit ${hub_new}…"
     elif [ "${hub_old}" != "${hub_new}" ]; then say "Updating Vibe Toolkit ${hub_old} → ${hub_new}…"; fi

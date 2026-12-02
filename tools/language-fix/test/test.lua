@@ -1,8 +1,8 @@
--- Simulator tests for layout-fix.lua: a fake Hammerspoon (clipboard, keyboard layouts, clock,
+-- Simulator tests for language-fix.lua: a fake Hammerspoon (clipboard, keyboard layouts, clock,
 -- key events) and a fake app with a text field that reacts to ⌘C/⌘V like real apps do.
 -- Run from the package folder: lua test/test.lua   (needs test/cases.lua: node test/reference.js)
 local DIR = arg[0]:match("^(.*)/test/[^/]+$") or "."
-local MODULE = DIR .. "/layout-fix.lua"
+local MODULE = DIR .. "/language-fix.lua"
 local pass, fail = 0, 0
 local function check(name, cond, detail)
   if cond then pass = pass + 1 else
@@ -116,7 +116,7 @@ end
 -- ---------- fake hs ----------
 local layout, alerts, hotkeys
 local CONFIG_DIR = os.getenv("TMPDIR") or "/tmp"
-CONFIG_DIR = CONFIG_DIR:gsub("/$", "") .. "/layout-fix-test-" .. tostring(os.time())
+CONFIG_DIR = CONFIG_DIR:gsub("/$", "") .. "/language-fix-test-" .. tostring(os.time())
 os.execute("mkdir -p '" .. CONFIG_DIR .. "'")
 local printed = {}
 local realPrint = print
@@ -158,7 +158,7 @@ local function load(o)
   PB.items, PB.failRead = { copyT(o.clipboard or ORIGINAL) }, false
   if o.clipboardItems then PB.items = o.clipboardItems end
   print = function(...) printed[#printed + 1] = table.concat({ ... }, " ") end
-  local M = assert(loadfile(MODULE))({ id = "layout-fix", dir = DIR, config = o.config or {} })  -- what the hub passes
+  local M = assert(loadfile(MODULE))({ id = "language-fix", dir = DIR, config = o.config or {} })  -- what the hub passes
   print = realPrint
   if o.start ~= false then M.start() end
   return M

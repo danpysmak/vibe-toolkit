@@ -1,7 +1,7 @@
-# layout-fix: maintainer notes
+# language-fix: maintainer notes
 
 What the code doesn't tell you. User-facing docs are in `README.md`, and the full build chat is
-`../../docs/history/03-layout-fix-1.0.md`. How Vibe Toolkit loads and controls it is in
+`../../docs/history/03-layout-fix-1.0.md` (it was called layout-fix then). How Vibe Toolkit loads and controls it is in
 `../../hub/NOTES.md`.
 
 ## Why it exists
@@ -52,8 +52,14 @@ freshly opened browser. Tested live in TextEdit, Chrome, Firefox, VS Code and Ze
   Vibe Toolkit, each had its own installer and a `.layout-fix-installed-hammerspoon` /
   `.typing-nag-installed-hammerspoon` marker handed between them; `vibe-toolkit` turns either into
   `.vibe-toolkit-installed-hammerspoon` when it moves them in.
-- **Icon: the `keyboard` SF Symbol** (1.1), drawn on the Mac by `lib/make_icons.swift`. Picked
-  over `globe`, `character.cursor.ibeam`, `arrow.left.arrow.right` and `textformat.abc`. It's not
+- **Renamed from Layout Fix to Language Fix** (1.1, the owner's choice on 2026-12-02): "layout"
+  suggested something about the interface. The folder, id (`language-fix`), settings file and
+  `hs.settings` prefix (`languageFix.`) changed with it; the settings inside (`switchLayout`,
+  `english`, `russian`, …) kept their names so existing settings files still work. `vibe-toolkit`
+  moves an old `~/.hammerspoon/layout-fix.lua` install in under the new name.
+- **Icon: the `character.cursor.ibeam` SF Symbol** (a text cursor; 1.1), drawn on the Mac by
+  `lib/make_icons.swift`. The owner picked it over `keyboard`, `globe`, `arrow.left.arrow.right` and
+  `textformat.abc`. It's not
   pinned by default: it's a shortcut, with nothing to show in the menu bar.
 - **Nothing selected → nothing happens**, with a "Select the text first" hint. VS Code, Cursor
   and Zed copy the whole line on ⌘C without a selection. That copy is detected by its pasteboard
@@ -86,5 +92,5 @@ yet** (see BACKLOG.md). Its code is preserved in `reference/README.md` and
 - Installing, moving in 1.0, updating and uninstalling are checked by the repo's
   `test/install-test.sh` (the old per-tool installer and its 26-check test were replaced by
   `vibe-toolkit`).
-- **1.1 hasn't run on the real Mac yet**, and layout fix isn't installed on the owner's Mac as of
+- **1.1 hasn't run on the real Mac yet**, and language fix isn't installed on the owner's Mac as of
   2026-12-01.

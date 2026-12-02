@@ -1,6 +1,6 @@
 -- Simulator tests for hub.lua on the strict fake Hammerspoon (test/hs-stub.lua): the menu, on /
 -- paused / off for each tool, Pause All, pinning, a tool that fails to load, Accessibility,
--- settings files, and the real typing-nag and layout-fix loaded the way they're installed.
+-- settings files, and the real typing-nag and language-fix loaded the way they're installed.
 -- Run from the repo: lua hub/test/test.lua
 local HUB_DIR = arg[0]:match("^(.*)/test/[^/]+$") or "."
 local REPO = HUB_DIR .. "/.."
@@ -346,7 +346,7 @@ end
 -- ---------- 7. the real tools, installed the way vibe-toolkit installs them ----------
 do
   newHome()
-  for _, id in ipairs({ "typing-nag", "layout-fix" }) do
+  for _, id in ipairs({ "typing-nag", "language-fix" }) do
     local src, dst = REPO .. "/tools/" .. id, ROOT .. "/tools/" .. id
     local files = read(src .. "/tool.conf"):match("\nfiles=([^\n]*)")
     sh("mkdir -p '" .. dst .. "'")
@@ -358,14 +358,14 @@ do
   boot()
   quiet = true
   local items = menu()
-  check("real tools: both load", store["vibeToolkit.typing-nag.loaded"] == "ok" and store["vibeToolkit.layout-fix.loaded"] == "ok",
-    tostring(store["vibeToolkit.typing-nag.loaded"]) .. " / " .. tostring(store["vibeToolkit.layout-fix.loaded"]))
-  check("real tools: listed by name", items[1].title == "Layout Fix" and items[2].title == "Typing Nag")
-  check("real tools: Typing Nag is pinned by default, Layout Fix isn't",
+  check("real tools: both load", store["vibeToolkit.typing-nag.loaded"] == "ok" and store["vibeToolkit.language-fix.loaded"] == "ok",
+    tostring(store["vibeToolkit.typing-nag.loaded"]) .. " / " .. tostring(store["vibeToolkit.language-fix.loaded"]))
+  check("real tools: listed by name", items[1].title == "Language Fix" and items[2].title == "Typing Nag")
+  check("real tools: Typing Nag is pinned by default, Language Fix isn't",
     #sim.live() == 2 and sim.live()[2].autosaveName == "vibe-toolkit.typing-nag")
   check("real tools: Typing Nag's own items", sim.find(items, "Typing Nag", "Sound", "club-bonk") and sim.find(items, "Typing Nag", "Voice Escalation"))
-  check("real tools: Layout Fix's status", sim.find(items, "Layout Fix", "Select text, then press ⌘'") ~= nil)
-  check("real tools: Layout Fix's shortcut is on", sim.hotkeys[1].on == true)
+  check("real tools: Language Fix's status", sim.find(items, "Language Fix", "Select text, then press ⌘'") ~= nil)
+  check("real tools: Language Fix's shortcut is on", sim.hotkeys[1].on == true)
   check("real tools: each row has its tool's icon", items[1].image ~= nil and items[2].image ~= nil)
   sim.type(("x"):rep(60))
   check("real tools: Typing Nag nags", #sim.alerts == 1)
@@ -374,8 +374,8 @@ do
   sim.type(("x"):rep(100))
   check("real tools: paused Typing Nag is quiet", #sim.alerts == 1 and sim.taps[1].on == false)
   check("real tools: …and its icon is greyed without the count", kinds(sim.live()[2].icon) == "")
-  click("Layout Fix", "Turn Off")
-  check("real tools: Layout Fix off releases ⌘'", sim.hotkeys[1].on == false)
+  click("Language Fix", "Turn Off")
+  check("real tools: Language Fix off releases ⌘'", sim.hotkeys[1].on == false)
   click("Typing Nag", "Show in Menu Bar")
   check("real tools: nothing pinned → only the hub icon", #sim.live() == 1)
 end

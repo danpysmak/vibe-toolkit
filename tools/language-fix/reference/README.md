@@ -1,6 +1,6 @@
 # Reference: the old "Convert EN RU" Quick Action
 
-This folder keeps the Automator Quick Action that layout fix replaced, exactly as it was on the
+This folder keeps the Automator Quick Action that language fix replaced, exactly as it was on the
 Mac. It's here for reference only. **Don't install it:** it needs the Intel-only helper
 `/usr/local/bin/input-source-selector`, which was removed along with it.
 
@@ -9,7 +9,7 @@ Mac. It's here for reference only. **Don't install it:** it needs the Intel-only
 - **Why it was replaced:** each press took about 1 second, and in many apps it did nothing.
   Quick Actions only work in apps that support macOS Services: Notes does, Firefox doesn't, and
   many web and Electron text fields don't. Other apps also used ⌘\ for their own features.
-- **What layout fix kept:** the conversion tables and the rule for deciding the direction,
+- **What language fix kept:** the conversion tables and the rule for deciding the direction,
   character for character. The tests in `../src/test/` compare the two on about 3,000 strings.
   The one change: Shift+` now gives the Cyrillic Ё, where the original had the Latin Ë.
 

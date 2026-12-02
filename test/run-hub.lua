@@ -4,7 +4,8 @@
 local configdir, settingsDir = arg[1], arg[2]
 local REPO = arg[0]:match("^(.*)/test/[^/]+$") or "."
 local stub = dofile(REPO .. "/test/hs-stub.lua")
-local hs, sim = stub.new({ configdir = configdir, settingsDir = settingsDir, ax = os.getenv("FAKE_AX") ~= "0" })
+-- The real clock, as on a Mac: tools that keep a date (Typing Nag's count) compare it with today.
+local hs, sim = stub.new({ configdir = configdir, settingsDir = settingsDir, ax = os.getenv("FAKE_AX") ~= "0", start = os.time() })
 local ok, err = pcall(dofile, configdir .. "/init.lua")
 if not ok then print("init.lua failed: " .. tostring(err)) end
 local titles = {}

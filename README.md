@@ -19,12 +19,12 @@ line: it moves them in, keeping your settings.
 | Tool | What it fixes | How it works | Version |
 |---|---|---|---|
 | [**Typing Nag**](tools/typing-nag/) | I hand-type long sentences instead of dictating | Plays a sound (a club bonk by default) once you hand-type 60+ characters in one go. Short text never triggers it. Its own menu bar icon shows today's count. | 1.5 |
-| [**Layout Fix**](tools/layout-fix/) | Text typed in the wrong keyboard layout (`ghbdtn` instead of `привет`) | Select the text and press **⌘'**. It's retyped in the other layout (English ⇄ Russian), and the keyboard layout switches too. | 1.1 |
+| [**Language Fix**](tools/language-fix/) | Text typed with the keyboard set to the wrong language (`ghbdtn` instead of `привет`) | Select the text and press **⌘'**. It's retyped in the other language (English ⇄ Russian), and the keyboard switches to it too. | 1.1 |
 | [**Telegram Mic Fix**](tools/telegram-mic-fix/) | Telegram voice messages recorded with the JOUNIVO USB mic sound like Donald Duck | While Telegram is the active app, it routes the mic through a virtual 48 kHz mic. Nothing changes in any other app. | 1.4 |
 
 | Tool | Runs as | Needs |
 |---|---|---|
-| Typing Nag, Layout Fix | a tool inside the Vibe Toolkit hub, in [Hammerspoon](https://www.hammerspoon.org) | Homebrew (Hammerspoon is installed if missing) + Accessibility permission for Hammerspoon |
+| Typing Nag, Language Fix | a tool inside the Vibe Toolkit hub, in [Hammerspoon](https://www.hammerspoon.org) | Homebrew (Hammerspoon is installed if missing) + Accessibility permission for Hammerspoon |
 | Telegram Mic Fix | its own menu bar app + an audio driver (patched [BlackHole](https://github.com/ExistentialAudio/BlackHole)); not in the hub's menu yet | macOS 15+, Xcode Command Line Tools to build, your password once, microphone permission |
 
 Each tool's own README explains what it does and its settings. Its `NOTES.md` covers why it's
@@ -50,7 +50,7 @@ until it's done.
  [toolkit] [mic 3]                      ← the Vibe Toolkit icon, plus any tool you pin
 
  ┌───────────────────────────────────────┐
- │ [keys]  Layout Fix · Off            ▸ │  ← a row says its state only when it isn't on
+ │ [cursor] Language Fix · Off            ▸ │  ← a row says its state only when it isn't on
  │ [mic]   Typing Nag                  ▸ │
  ├───────────────────────────────────────┤
  │ Pause All for 1 Hour                  │
@@ -95,7 +95,7 @@ Every tool's menu has the same layout:
   merged into `main` on GitHub. Then run `vibe-toolkit update` on each Mac (or menu → Update…).
 - **Sharing:** the other person unzips it and runs `bash vibe-toolkit/vibe-toolkit install`, which
   asks which tools they want. Telegram Mic Fix is included already built, if the zip was made on a Mac.
-- **Tools from before Vibe Toolkit** (typing nag 1.0–1.4, layout fix 1.0 from their own
+- **Tools from before Vibe Toolkit** (typing nag 1.0–1.4, and layout fix 1.0, now Language Fix, from their own
   installers) move in automatically on the first install: settings kept, old files to the Trash.
 
 ## Everything Vibe Toolkit puts on the Mac
@@ -108,7 +108,7 @@ checks.
 | Vibe Toolkit | `~/.hammerspoon/vibe-toolkit/`: `hub.lua`, `icons/`, the `vibe-toolkit` command, `source` (where it was installed from), `known` (tools you've been offered), `tools/` (one folder per tool), `config/` (your settings); lines tagged `-- vibe-toolkit` in `~/.hammerspoon/init.lua`; a link `vibe-toolkit` in Homebrew's `bin` folder (`/opt/homebrew/bin`) | `vibeToolkit.*` keys in Hammerspoon's settings |
 | Hammerspoon | `/Applications/Hammerspoon.app` + a `.vibe-toolkit-installed-hammerspoon` marker, but only if Vibe Toolkit installed it | Accessibility permission; Hammerspoon's menu bar icon hidden (only if Vibe Toolkit installed it) |
 | Typing Nag | `tools/typing-nag/` and `config/typing-nag.lua` in the folder above | `typingNag.*` keys in Hammerspoon's settings |
-| Layout Fix | `tools/layout-fix/` and `config/layout-fix.lua` | `layoutFix.*` keys (none so far) |
+| Language Fix | `tools/language-fix/` and `config/language-fix.lua` | `languageFix.*` keys (none so far) |
 | Telegram Mic Fix | `~/Applications/Telegram Mic Fix.app`, `~/Library/LaunchAgents/local.telegram-mic-fix.plist`, `/Library/Audio/Plug-Ins/HAL/TelegramMicFix.driver`, `~/Library/Preferences/local.telegram-mic-fix.plist`, `~/Library/Logs/Telegram Mic Fix.log`; `tools/telegram-mic-fix/tool.conf` in the folder above | Microphone permission |
 
 ## Rules every tool follows
@@ -148,7 +148,7 @@ bash test/run-all.sh     # everything below; needs lua 5.4 and node
 
 | What | Where | Command |
 |---|---|---|
-| Layout Fix: conversion and simulator | anywhere with `node` + `lua` | `node tools/layout-fix/test/reference.js && lua tools/layout-fix/test/test.lua` |
+| Language Fix: conversion and simulator | anywhere with `node` + `lua` | `node tools/language-fix/test/reference.js && lua tools/language-fix/test/test.lua` |
 | Typing Nag: simulator | anywhere with `lua` | `lua tools/typing-nag/test/test.lua` |
 | The hub: menus, states, pinning, broken tools | anywhere with `lua` | `lua hub/test/test.lua` |
 | `vibe-toolkit`: install, move-in, update, uninstall, share, new | Linux sandbox (fakes `/Applications` with sudo) | `bash test/install-test.sh` |

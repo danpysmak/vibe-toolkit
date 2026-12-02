@@ -25,7 +25,7 @@ These rules come from the build chats in `docs/history/`. Breaking them caused r
   hub, or its own menu bar icon) and an uninstall that removes everything and confirms that it did.
 - **Keep the menus clean.** One hub icon; a tool gets its own icon only if the owner pins it
   (Typing Nag is pinned by default). Every tool's menu has the same layout (see `hub/NOTES.md`).
-- **Keep a reference copy of anything you replace or remove** (see `layout-fix/reference/`).
+- **Keep a reference copy of anything you replace or remove** (see `language-fix/reference/`).
   Move old things to the Trash rather than deleting them.
 - **Don't break what works; add an option.** For example, `club-bonk-double` was added next to
   `club-bonk` instead of changing it.
@@ -39,7 +39,7 @@ The owner has **two Macs**, and Vibe Toolkit must work the same on both (and on 
 - **The Conductor Mac** (the one `RunLocalCommand` reaches): Apple Silicon, macOS 26 (26.7.3),
   Homebrew at `/opt/homebrew`, Hammerspoon 1.1.1 (a brew cask, installed by typing-nag). On
   2026-12-01 it had only typing nag **1.1** (voice escalation off, settings all defaults), no
-  layout-fix, no telegram-mic-fix, no clone at `~/vibe-toolkit`.
+  layout-fix (now Language Fix), no telegram-mic-fix, no clone at `~/vibe-toolkit`.
 - **The other Mac** (not reachable from here): the latest pre-toolkit versions (typing-nag 1.4,
   layout-fix 1.0, telegram-mic-fix 1.4); the build chats in `docs/history/` happened on it. The
   owner installs there by running the Install line from `README.md` themselves.
@@ -48,7 +48,7 @@ Recorded in the build chats (which Mac each fact came from wasn't noted; check b
 - Keyboard layouts: U.S. (`com.apple.keylayout.US`) and Russian – PC (`com.apple.keylayout.RussianWin`)
 - Dictation: Wispr Flow (Fn, Fn+Space, left ⌘+Fn, ⌃+Fn, ⌥M). macOS Dictation is off.
 - Shortcuts already taken: ⌘Space / ⌃⌥Space (layout switching), ⌥Space (Raycast), ⌃Space (ChatGPT),
-  ⌘' (layout-fix). **A tap of right ⌘ alone is free**, and the owner is saving it for something worth binding.
+  ⌘' (language-fix). **A tap of right ⌘ alone is free**, and the owner is saving it for something worth binding.
 - Mic: JOUNIVO USB (44.1 kHz only). Also AirPods Pro. Telegram for Mac (`ru.keepcoder.Telegram`), not Telegram Desktop.
 - Apps on the Mac (seen in a shortcut scan, 2026-11): Chrome, Arc, Dia, Firefox, Safari, Slack,
   Notion, Telegram, Discord, Figma, VS Code, Cursor, Zed, Claude, Codex, 1Password. A shortcut
@@ -81,7 +81,7 @@ through Conductor's `RunLocalCommand` tool, and the owner approves each command.
   "What's new" in `vibe-toolkit install`/`update`. Write them for the user, describing what
   they'll notice. Commit the tool's source, docs and CHANGELOG together with the version bump.
 - **Generated files are never committed:** `share/` and `tools/*/share/` (zips and builds),
-  `*.wav`, `tools/layout-fix/test/cases.lua`. See `.gitignore`.
+  `*.wav`, `tools/language-fix/test/cases.lua`. See `.gitignore`.
 - **Installing is `vibe-toolkit`'s job,** not the tools': fresh install, update (`Updating A →
   B…` + What's new for every version in between) and same-version reinstall. It keeps the user's
   settings files and menu choices, moves pre-toolkit installs in, and verifies uninstalls with

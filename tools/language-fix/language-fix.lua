@@ -1,8 +1,8 @@
--- Layout Fix: select text typed in the wrong keyboard layout, press ⌘' and it's retyped in the
--- right one (ghbdtn → привет, руддщ → hello). The keyboard layout switches to that language too.
+-- Language Fix: select text typed in the wrong language, press ⌘' and it's retyped in the right
+-- one (ghbdtn → привет, руддщ → hello). The keyboard switches to that language too.
 -- A Vibe Toolkit tool: the hub loads it, turns it on and off, and shows its menu.
 -- Don't edit the installed copy: updates replace it. Your settings go in
--- ~/.hammerspoon/vibe-toolkit/config/layout-fix.lua (menu → Edit Settings…), which updates never touch.
+-- ~/.hammerspoon/vibe-toolkit/config/language-fix.lua (menu → Edit Settings…), which updates never touch.
 --
 -- How it works: ⌘C the selection, convert it, ⌘V the result, then put your clipboard back.
 -- Copy and paste work in every app, so it doesn't depend on the app supporting macOS Services.
@@ -180,7 +180,7 @@ local function afterCopy(t0, saved, appID)
   local ok, out, lang = pcall(M.convert, text)
   if not ok then
     restore(saved)
-    print("layout-fix: " .. tostring(out))
+    print("language-fix: " .. tostring(out))
     return finish(t0, "error")
   end
 
@@ -202,7 +202,7 @@ end
 local function guarded(t0, saved, f, ...)
   local ok, err = pcall(f, ...)
   if not ok then
-    print("layout-fix: " .. tostring(err))
+    print("language-fix: " .. tostring(err))
     if saved then pcall(restore, saved) end
     finish(t0, "error")
   end

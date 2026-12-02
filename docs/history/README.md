@@ -18,3 +18,6 @@ message and the assistant's final reply to it.
 
 The decisions that still matter are summarized in each tool's `NOTES.md` and in `CLAUDE.md`, and
 those are kept up to date. These files are not.
+
+Names have changed since: layout-fix is **Language Fix** (`tools/language-fix/`) since 2026-12-02,
+and the tools now live under `tools/` in one package, Vibe Toolkit.

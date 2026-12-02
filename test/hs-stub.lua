@@ -6,7 +6,8 @@
 --   local hs, sim = stub.new{ configdir = "/tmp/x" }   -- also sets the global hs
 --   sim.advance(5)                                     -- runs due timers on a fake clock
 --
--- os.time() and os.date() follow the fake clock, which starts on 2026-12-01 at 10:00 local time.
+-- os.time() and os.date() follow the fake clock, which starts on 2026-12-01 at 10:00 local time
+-- (or at opts.start, a Unix time).
 -- With settingsDir, hs.settings is stored as files the way test/install-test.sh's fake
 -- `defaults` reads them: <dir>/<key> holds what `defaults read` prints, <dir>/.typed/<key> the
 -- Lua value.
@@ -37,7 +38,7 @@ end
 function M.new(opts)
   opts = opts or {}
   local sim = {
-    clock = START, timers = {}, alerts = {}, tasks = {}, executed = {}, menubars = {}, taps = {},
+    clock = opts.start or START, timers = {}, alerts = {}, tasks = {}, executed = {}, menubars = {}, taps = {},
     hotkeys = {}, watchers = {}, reloads = 0, consoleOpened = 0, menuIcon = nil, autoLaunch = nil,
     ax = opts.ax ~= false, dialogAnswer = nil, dialogs = {}, frontApp = "com.apple.TextEdit",
     played = {}, settings = {}, printed = {}, urls = {}, dialogInfo = {},
@@ -386,7 +387,7 @@ function M.new(opts)
     settings = settings, image = image, styledtext = styledtext, canvas = canvas, menubar = menubar,
     eventtap = eventtap, keycodes = keycodes, hotkey = hotkey, sound = sound, fs = fs, alert = alert,
     dialog = dialog, task = task, pathwatcher = pathwatcher, application = application,
-    pasteboard = strict("hs.pasteboard", {}),  -- layout-fix's own test models the clipboard
+    pasteboard = strict("hs.pasteboard", {}),  -- language-fix's own test models the clipboard
     urlevent = strict("hs.urlevent", {
       bind = function(name, fn)
         want(type(name) == "string" and isFn(fn), "urlevent.bind needs a name and a function")
