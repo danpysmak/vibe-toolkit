@@ -8,7 +8,8 @@ Vibe Toolkit menu bar icon → __NAME__.
 
 ## Settings
 
-Menu → Edit Settings…. Saving the file applies it.
+Its own settings are in its menu. Rarer options are in
+`~/.hammerspoon/vibe-toolkit/config/__ID__.lua`; saving it applies it.
 
 ## Install and remove
 

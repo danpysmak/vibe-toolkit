@@ -55,8 +55,11 @@ never for short things like a few words, search queries or shortcuts.
 - **The count is drawn into the icon image** (1.4; the hub's `compose()` since 1.5). As a
   separate title, macOS packed it tight against the icon and left a wide gap after it. If drawing
   fails, it falls back to a title.
-- **It's pinned by default** (`pinned=yes` in `tool.conf`): its own icon with the count stays in
-  the menu bar next to the Vibe Toolkit icon, as before. Unpinned, the count is in its menu.
+- **Its own icon is off by default** (1.6; `pin=Show Count in Menu Bar`, `pinned=no`). 1.5 had
+  it on, and the owner saw three icons instead of one: only the Vibe Toolkit bag by default. The
+  count is always in its menu.
+- **Nag After** (1.6) puts the threshold in the menu: 40, 60, 80 or 120, saved as
+  `typingNag.threshold`, which wins over `threshold` in the settings file.
 
 ## Testing status
 
@@ -67,7 +70,7 @@ never for short things like a few words, search queries or shortcuts.
   The original 1.1 simulator (19 checks) was never saved.
 - Real-Mac confirmation: `vibe-toolkit` shows "on" once the hub reports
   `vibeToolkit.typing-nag.loaded = ok`.
-- **1.5 hasn't run on the real Mac yet** (the owner's Mac has 1.1).
+- 1.5 runs on the Conductor Mac (2026-12-02); 1.6 hasn't run on a Mac yet.
 
 ## Ideas proposed but not built (2026-10)
 

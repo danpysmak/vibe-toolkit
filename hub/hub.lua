@@ -2,6 +2,9 @@
 -- pin, set up and uninstall each tool on its own. The hub starts and stops tools; it doesn't know
 -- what any of them does, and a tool that fails to load doesn't stop the others.
 --
+-- Tools come in two kinds: Hammerspoon tools run inside the hub; app tools (Telegram Mic Fix) are
+-- their own apps, which the hub shows and controls through distributed notifications.
+--
 -- Installed as ~/.hammerspoon/vibe-toolkit/hub.lua and loaded by the lines tagged
 -- "-- vibe-toolkit" in ~/.hammerspoon/init.lua. Don't edit the installed copy: `vibe-toolkit
 -- install` replaces it. The tool rules are in the repo's CLAUDE.md ("Tool contract").
@@ -103,7 +106,10 @@ local function stateOf(t)
   return "on"
 end
 
+-- A tool can also have its own menu bar icon only if it has something to show there (tool.conf
+-- `pin=` names the menu item, e.g. Typing Nag's count). Off unless you turn it on.
 local function pinned(t)
+  if not t.conf.pin then return false end
   local p = hs.settings.get(KEY .. t.id .. ".pinned")
   if p == nil then return t.conf.pinned == "yes" end
   return p
@@ -115,9 +121,11 @@ local function setError(t, msg)
   hs.settings.set(KEY .. t.id .. ".loaded", "error: " .. msg)
 end
 
--- Starts or stops a tool so it matches its state.
+-- Starts or stops a tool so it matches its state. An app tool is left alone until it has said
+-- what state it's in (so a reload never overrides what you chose in the app itself).
 local function apply(t)
   if not t.mod then return end
+  if t.app and not t.app.info then return end
   local want = stateOf(t) == "on"
   if want == t.running then return end
   local ok, err = pcall(want and t.mod.start or t.mod.stop)
@@ -131,15 +139,97 @@ end
 
 local refresh  -- defined below; redraws the menu bar
 
+-- The tools in the menu: every Hammerspoon tool, and each app tool once it has answered.
+local function shown()
+  local out = {}
+  for _, t in ipairs(H.tools) do if not t.app or t.app.info then out[#out + 1] = t end end
+  return out
+end
+
+-- ---------- app tools ----------
+-- The hub says it's here every 20 s ("local.vibe-toolkit.hub"), naming the app tools it shows; an
+-- app hides its own icon only while it's named, and shows it again a minute after the last one.
+-- The hub sends "<control>.command" {action = on/off/showLog/allowMic/status}; the app answers
+-- with "<control>.state" {enabled, micAllowed, lines, version} whenever that changes.
+local function beat()
+  local ids = {}
+  for _, t in ipairs(H.tools) do if t.app and t.app.info then ids[#ids + 1] = t.id end end
+  hs.distributednotifications.post("local.vibe-toolkit.hub", nil, { showing = table.concat(ids, ",") })
+end
+
+local function appState(t, info)
+  local first = t.app.info == nil
+  t.app.info = info
+  t.version = info.version or t.version
+  local on = info.enabled == "1"
+  local expect = t.app.expect
+  if expect and os.time() <= expect.untilTime and expect.on ~= on then
+    -- An answer sent before our last command arrived: the next one will match.
+  else
+    t.app.expect = nil
+    t.running = on
+    if on then
+      -- Turned on, maybe in the app itself: that ends a pause or an off.
+      hs.settings.clear(KEY .. t.id .. ".off")
+      hs.settings.clear(KEY .. t.id .. ".pausedUntil")
+    elseif not hs.settings.get(KEY .. t.id .. ".off") then
+      local p = hs.settings.get(KEY .. t.id .. ".pausedUntil")
+      if not (type(p) == "number" and p > os.time()) then hs.settings.set(KEY .. t.id .. ".off", true) end
+    end
+  end
+  if first then
+    hs.settings.set(KEY .. t.id .. ".loaded", "ok")
+    beat()
+  end
+  if refresh then refresh() end
+end
+
+local function appTool(t)
+  local control = t.conf.control
+  local a = {}
+  t.app = a
+  local function send(action, expectOn)
+    if expectOn ~= nil then a.expect = { on = expectOn, untilTime = os.time() + 3 } end
+    hs.distributednotifications.post(control .. ".command", nil, { action = action })
+  end
+  a.watcher = hs.distributednotifications.new(function(_, _, info)
+    if type(info) == "table" then appState(t, info) end
+  end, control .. ".state"):start()
+  t.mod = {
+    start = function() send("on", true) end,
+    stop = function() send("off", false) end,
+    status = function()
+      local out = {}
+      for l in ((a.info and a.info.lines) or ""):gmatch("[^\n]+") do out[#out + 1] = l end
+      return out
+    end,
+    menu = function()
+      local items = {}
+      if a.info and a.info.enabled == "1" and a.info.micAllowed == "0" then
+        items[#items + 1] = { title = "Allow Microphone Access…", fn = function() send("allowMic") end }
+      end
+      items[#items + 1] = { title = "Show Log", fn = function() send("showLog") end }
+      return items
+    end,
+  }
+  a.ask = function() send("status") end  -- once every tool is loaded
+end
+
 -- ---------- loading tools ----------
 local function loadTool(id)
   local dir = ROOT .. "/tools/" .. id
   local conf = readConf(dir .. "/tool.conf")
-  if not conf or conf.kind ~= "hammerspoon" then return nil end
+  if not conf then return nil end
   local t = { id = id, dir = dir, conf = conf, name = conf.name or id, version = conf.version or "?",
     running = false, configPath = ROOT .. "/config/" .. id .. ".lua" }
   t.icons = { on = loadImage(dir .. "/icons/on.png"), off = loadImage(dir .. "/icons/off.png") }
   t.icons.off = t.icons.off or t.icons.on
+  if conf.kind == "app" then
+    if not conf.control then return nil end  -- an app that can't be controlled keeps its own icon
+    appTool(t)
+    return t
+  end
+  if conf.kind ~= "hammerspoon" then return nil end
 
   -- Your settings for this tool. A broken file is reported and ignored: the defaults apply.
   local config = {}
@@ -220,43 +310,24 @@ local function turnOn(t)
   setPause(t, nil); refresh()
 end
 local function pauseAll()
-  for _, t in ipairs(H.tools) do if stateOf(t) == "on" then setPause(t, os.time() + PAUSE) end end
+  for _, t in ipairs(shown()) do if stateOf(t) == "on" then setPause(t, os.time() + PAUSE) end end
   refresh()
 end
 local function resumeAll()
-  for _, t in ipairs(H.tools) do if stateOf(t) == "paused" then setPause(t, nil) end end
+  for _, t in ipairs(shown()) do if stateOf(t) == "paused" then setPause(t, nil) end end
   refresh()
-end
-
--- Settings files open in your default app for .lua files, else a code editor, and TextEdit last
--- (its autosave and curly quotes are why a file with a mistake is never applied: see the watcher).
-local EDITORS = { {}, { "-b", "dev.zed.Zed" }, { "-b", "com.todesktop.230313mzl4w4u92" }, { "-b", "com.microsoft.VSCode" }, { "-t" } }
-local function openInEditor(path, i)
-  i = i or 1
-  if not EDITORS[i] then return end
-  local args = { table.unpack(EDITORS[i]) }
-  args[#args + 1] = path
-  H.editorTask = hs.task.new("/usr/bin/open", function(code) if code ~= 0 then openInEditor(path, i + 1) end end, args)
-  H.editorTask:start()
-end
-
-local function editSettings(t)
-  if not exists(t.configPath) then
-    local f = io.open(t.configPath, "w")
-    if f then
-      f:write("-- " .. t.name .. " settings. Saving this file applies them. Updates never touch it.\n"
-        .. "-- The options and their defaults are at the top of tools/" .. t.id .. "/" .. t.id .. ".lua.\nreturn {\n}\n")
-      f:close()
-    end
-  end
-  openInEditor(t.configPath)
 end
 
 local function uninstall(t)
   local what = "Removes it and everything it added to this Mac. The other tools stay."
-  if #H.tools <= 1 then
-    what = "Removes it and everything it added to this Mac. It's the last tool, so Vibe Toolkit's menu goes too"
-      .. (exists(OWN_HAMMERSPOON) and ", and so does Hammerspoon, which Vibe Toolkit installed." or ".")
+  local inHammerspoon, apps = 0, {}
+  for _, o in ipairs(shown()) do
+    if o.app then apps[#apps + 1] = o.name else inHammerspoon = inHammerspoon + 1 end
+  end
+  if not t.app and inHammerspoon <= 1 then
+    what = "Removes it and everything it added to this Mac. It's the last tool that runs in Vibe Toolkit's menu, so the menu goes too"
+      .. (exists(OWN_HAMMERSPOON) and ", and so does Hammerspoon, which Vibe Toolkit installed" or "")
+      .. (#apps > 0 and (". " .. names(apps) .. " goes back to its own menu bar icon.") or ".")
   end
   local answer = hs.dialog.blockAlert("Uninstall " .. t.name .. "?", what, "Uninstall", "Cancel")
   if answer == "Uninstall" then inTerminal("uninstall " .. t.id) end
@@ -316,7 +387,8 @@ local function safely(build, ...)
   return fallbackItems(items)
 end
 
--- One tool's menu: the same layout for every tool, in the hub and on its own icon.
+-- One tool's menu: what it's doing, Pause and Turn Off, its own options, and Uninstall. The same
+-- menu opens from its row and from its own icon, if it has one.
 local function toolItems(t)
   local items = {}
   local function info(s) items[#items + 1] = { title = s, disabled = true } end
@@ -355,11 +427,13 @@ local function toolItems(t)
       for _, it in ipairs(own) do items[#items + 1] = it end
     end
   end
+  if t.conf.pin then
+    sep()
+    item(t.conf.pin, function()
+      hs.settings.set(KEY .. t.id .. ".pinned", not pinned(t)); refresh()
+    end, { checked = pinned(t) })
+  end
   sep()
-  item("Show in Menu Bar", function()
-    hs.settings.set(KEY .. t.id .. ".pinned", not pinned(t)); refresh()
-  end, { checked = pinned(t) })
-  item("Edit Settings…", function() editSettings(t) end)
   item("Uninstall " .. t.name .. "…", function() uninstall(t) end)
   info("Version " .. t.version)
   return items
@@ -374,7 +448,7 @@ local function rowTitle(t)
 end
 
 local function needsAccessibility()
-  for _, t in ipairs(H.tools) do if t.conf.accessibility == "yes" then return true end end
+  for _, t in ipairs(H.tools) do if not t.app and t.conf.accessibility == "yes" then return true end end
   return false
 end
 
@@ -385,14 +459,15 @@ local function hubItems()
     items[#items + 1] = { title = "-" }
   end
   local anyOn, anyPaused = false, false
-  for _, t in ipairs(H.tools) do
+  local tools = shown()
+  for _, t in ipairs(tools) do
     local st = stateOf(t)
     anyOn = anyOn or st == "on"
     anyPaused = anyPaused or st == "paused"
     local okImg, img = pcall(rowImage, st == "on" and t.icons.on or t.icons.off)
     items[#items + 1] = { title = rowTitle(t), image = okImg and img or nil, menu = safely(toolItems, t) }
   end
-  if #H.tools == 0 then items[#items + 1] = { title = "No tools installed", disabled = true } end
+  if #tools == 0 then items[#items + 1] = { title = "No tools installed", disabled = true } end
   items[#items + 1] = { title = "-" }
   if anyOn then items[#items + 1] = { title = "Pause All for 1 Hour", fn = pauseAll } end
   if anyPaused then items[#items + 1] = { title = "Resume All", fn = resumeAll } end
@@ -414,9 +489,9 @@ H.icons.off = H.icons.off or H.icons.on
 
 local function drawHub()
   if not H.menu then return end
-  local notOn = {}
-  for _, t in ipairs(H.tools) do if stateOf(t) ~= "on" then notOn[#notOn + 1] = t.name end end
-  local allOff = #H.tools > 0 and #notOn == #H.tools
+  local notOn, tools = {}, shown()
+  for _, t in ipairs(tools) do if stateOf(t) ~= "on" then notOn[#notOn + 1] = t.name end end
+  local allOff = #tools > 0 and #notOn == #tools
   if H.icons.on then
     local ok, img = pcall(compose, allOff and H.icons.off or H.icons.on, nil, #notOn > 0 and not allOff)
     H.menu:setIcon(ok and img or H.icons.on, true)
@@ -470,6 +545,7 @@ H.refresh = function() refresh() end
 -- ---------- start ----------
 loadTools()
 for _, t in ipairs(H.tools) do apply(t) end
+for _, t in ipairs(H.tools) do if t.app then t.app.ask() end end
 
 H.uninstallAll = uninstallAll
 H.menu = hs.menubar.new(true, "vibe-toolkit")
@@ -483,6 +559,11 @@ refresh()
 -- `vibe-toolkit uninstall` asks this before it removes a Hammerspoon that Vibe Toolkit installed:
 -- take it out of your login items (only Hammerspoon itself can).
 hs.urlevent.bind("vibe-toolkit-autolaunch-off", function() hs.autoLaunch(false) end)
+
+-- The heartbeat app tools hide their own icons by (see "app tools"): every 20 s. The first one
+-- waits a moment for the apps to answer, so reloading Hammerspoon doesn't make their icons blink.
+H.beatTimer = hs.timer.doEvery(20, beat)
+H.firstBeat = hs.timer.doAfter(3, beat)
 
 -- Every 5 s: end pauses that are over, and notice when Accessibility gets turned on (the tools
 -- that need it only work after a reload then).

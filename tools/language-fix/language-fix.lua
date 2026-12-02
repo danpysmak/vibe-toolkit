@@ -2,7 +2,7 @@
 -- one (ghbdtn → привет, руддщ → hello). The keyboard switches to that language too.
 -- A Vibe Toolkit tool: the hub loads it, turns it on and off, and shows its menu.
 -- Don't edit the installed copy: updates replace it. Your settings go in
--- ~/.hammerspoon/vibe-toolkit/config/language-fix.lua (menu → Edit Settings…), which updates never touch.
+-- ~/.hammerspoon/vibe-toolkit/config/language-fix.lua (its menu has the common ones), which updates never touch.
 --
 -- How it works: ⌘C the selection, convert it, ⌘V the result, then put your clipboard back.
 -- Copy and paste work in every app, so it doesn't depend on the app supporting macOS Services.
@@ -26,6 +26,8 @@ local cfg = {
 }
 
 for k, v in pairs(ctx and ctx.config or {}) do cfg[k] = v end  -- your settings
+-- What you pick in the menu wins over the settings file.
+if type(hs.settings.get("languageFix.switchLayout")) == "boolean" then cfg.switchLayout = hs.settings.get("languageFix.switchLayout") end
 
 local M = {}
 local pb = hs.pasteboard
@@ -269,6 +271,15 @@ end
 
 function M.status()
   return { "Select text, then press " .. shortcut() }
+end
+
+function M.menu()
+  return {
+    { title = "Switch Keyboard Language Too", checked = cfg.switchLayout == true, fn = function()
+        cfg.switchLayout = not cfg.switchLayout
+        hs.settings.set("languageFix.switchLayout", cfg.switchLayout)
+      end },
+  }
 end
 
 return M

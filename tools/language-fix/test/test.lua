@@ -146,7 +146,12 @@ hs = {
   end },
   alert = { show = function(msg) alerts[#alerts + 1] = msg end },
   application = { frontmostApplication = function() return { bundleID = function() return App.id end } end },
+  settings = {
+    get = function(k) assert(type(k) == "string"); return SETTINGS[k] end,
+    set = function(k, v) assert(type(k) == "string" and v ~= nil); SETTINGS[k] = v end,
+  },
 }
+SETTINGS = {}
 
 local US, RU, UA = "com.apple.keylayout.US", "com.apple.keylayout.RussianWin", "com.apple.keylayout.Ukrainian-PC"
 local ORIGINAL = { ["public.utf8-plain-text"] = "MY CLIPBOARD", ["public.rtf"] = "{\\rtf1 MY}" }
@@ -211,6 +216,13 @@ do
   M = load({ config = { hotkey = { mods = { "cmd", "alt" }, key = "A" }, restoreAfter = 0.8 } })
   check("config can change the shortcut (⌥⌘A → keycode 0)", hotkeys[1].code == 0 and hotkeys[1].mods[2] == "alt")
   check("status shows the new shortcut in macOS order", M.status()[1] == "Select text, then press ⌥⌘A", M.status()[1])
+  local item = M.menu()[1]
+  check("its menu has Switch Keyboard Language Too, on by default", item.title == "Switch Keyboard Language Too" and item.checked == true)
+  item.fn()
+  check("…turning it off is saved", SETTINGS["languageFix.switchLayout"] == false and M.menu()[1].checked == false)
+  M = load({ config = { switchLayout = true } })
+  check("…and wins over the settings file after a reload", M.menu()[1].checked == false)
+  SETTINGS = {}
   M = load({ config = { hotkey = { mods = { "cmd" }, key = "nosuchkey" } }, start = false })
   local ok, err = pcall(M.start)
   check("an unknown key fails start() with a reason the hub shows", not ok and tostring(err):find("unknown key in the shortcut setting: nosuchkey", 1, true), err)

@@ -9,6 +9,8 @@
 set -u
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 PKG=$(mktemp -d)/vibe-toolkit; mkdir -p "${PKG}"
+v() { awk '/^## /{print $2; exit}' "${REPO}/$1"; }  # the version a CHANGELOG says
+TN=$(v tools/typing-nag/CHANGELOG.md); LF=$(v tools/language-fix/CHANGELOG.md); TMF=$(v tools/telegram-mic-fix/CHANGELOG.md); VT=$(v CHANGELOG.md)
 cp -R "${REPO}"/{vibe-toolkit,CHANGELOG.md,README.md,hub,tools,templates,test,lib} "${PKG}/"
 T=$(mktemp -d); STUB="${T}/stub"; mkdir -p "${STUB}" "${T}/brew/bin"; LOG="${T}/log"; DEF="${T}/defaults"; mkdir -p "${DEF}/.typed"
 export LOG DEF T REPO
@@ -103,10 +105,10 @@ echo "== A: the owner's Mac today (Hammerspoon + typing nag 1.1, which installed
 sudo mkdir -p /Applications/Hammerspoon.app; newhome; legacy_typing_nag 1.1
 out=$(vt install --all); show "${out}"
 ok "A moves typing nag in" '[[ "${out}" == *"Moving Typing Nag 1.1 into Vibe Toolkit"* ]]'
-ok "A says it updates 1.1 → 1.5" '[[ "${out}" == *"Updating Typing Nag 1.1 → 1.5"* ]]'
-ok "A installs language fix" '[[ "${out}" == *"Installing Language Fix 1.1"* ]]'
-ok "A both confirmed running by the hub" '[[ "${out}" == *"✓ Language Fix 1.1 is running"* && "${out}" == *"✓ Typing Nag 1.5 is running"* ]]'
-ok "A what's new covers 1.2 to 1.5" '[[ "${out}" == *"What'"'"'s new in Typing Nag since 1.1"* && "${out}" == *"  1.5"* && "${out}" == *"  1.2"* && "${out}" != *"  1.1"$'"'"'\n'"'"'* ]]'
+ok "A says it updates 1.1 → ${TN}" '[[ "${out}" == *"Updating Typing Nag 1.1 → ${TN}"* ]]'
+ok "A installs language fix" '[[ "${out}" == *"Installing Language Fix ${LF}"* ]]'
+ok "A both confirmed running by the hub" '[[ "${out}" == *"✓ Language Fix ${LF} is running"* && "${out}" == *"✓ Typing Nag ${TN} is running"* ]]'
+ok "A what's new covers 1.2 to ${TN}" '[[ "${out}" == *"What'"'"'s new in Typing Nag since 1.1"* && "${out}" == *"  ${TN}"* && "${out}" == *"  1.2"* && "${out}" != *"  1.1"$'"'"'\n'"'"'* ]]'
 ok "A telegram mic fix skipped off a Mac" '[[ "${out}" == *"Skipping Telegram Mic Fix: it can only be installed on a Mac"* ]]'
 ok "A old files moved to the Trash" '[ -f "${HOME}/.Trash/typing-nag.lua" ] && [ -d "${HOME}/.Trash/typing-nag-sounds" ] && [ -f "${HOME}/.Trash/typing-nag-uninstall.sh" ]'
 ok "A nothing old left in ~/.hammerspoon" '[ ! -e "$(H)/typing-nag.lua" ] && [ ! -e "$(H)/typing-nag-sounds" ] && [ ! -e "$(H)/typing-nag-config.lua" ]'
@@ -116,18 +118,18 @@ ok "A init.lua: old lines gone, 4 new ones, the icon line first" '[ "$(hs_lines 
 ok "A marker handed to Vibe Toolkit" '[ -f "$(H)/.vibe-toolkit-installed-hammerspoon" ] && [ ! -f "$(H)/.typing-nag-installed-hammerspoon" ]'
 ok "A typing nag settings kept (voice off, today's count)" '[ "$(setting typingNag.voice)" = 0 ] && [ "$(setting typingNag.nags)" = 4 ]'
 ok "A old loadedAt removed" '[ -z "$(setting typingNag.loadedAt)" ]'
-ok "A the hub hid Hammerspoon's icon (it installed Hammerspoon), keeps it at login" 'grep -q "hammerspoon: menuIcon=false autoLaunch=true icons=vibe-toolkit,vibe-toolkit.typing-nag$" "${LOG}"'
+ok "A the hub hid Hammerspoon's icon (it installed Hammerspoon), keeps it at login; one icon: the bag" 'grep -q "hammerspoon: menuIcon=false autoLaunch=true icons=vibe-toolkit$" "${LOG}"'
 ok "A command linked into Homebrew's bin" '[ "$(readlink "${T}/brew/bin/vibe-toolkit")" = "$(R)/vibe-toolkit" ]'
 ok "A installed copy remembers its package" '[ "$(cat "$(R)/source")" = "${PKG}" ]'
 ok "A icons installed: the hub's and each tool's" '[ -f "$(R)/icons/on.png" ] && [ -f "$(R)/icons/off.png" ] && [ -f "$(R)/tools/language-fix/icons/on.png" ] && [ -f "$(R)/tools/typing-nag/icons/off.png" ]'
-ok "A versions stamped" 'grep -q "^version=1.5$" "$(R)/tools/typing-nag/tool.conf" && grep -q "^local VERSION = \"1.0\"$" "$(R)/hub.lua"'
+ok "A versions stamped" 'grep -q "^version=${TN}$" "$(R)/tools/typing-nag/tool.conf" && grep -q "^local VERSION = \"${VT}\"$" "$(R)/hub.lua"'
 ok "A no Hammerspoon install" '! grep -q "brew install" "${LOG}"'
 ok "A no errors from the hub" '! grep -q "vibe-toolkit:\|init.lua failed" "${LOG}"'
 
 echo "== B: status, through the link in Homebrew's bin"
 out=$(bash "${T}/brew/bin/vibe-toolkit" 2>&1); show "${out}"
-ok "B lists both tools as on" '[[ "${out}" == *"Typing Nag           1.5        1.5        on"* && "${out}" == *"Language Fix         1.1        1.1        on"* ]]'
-ok "B telegram not installed" '[[ "${out}" == *"Telegram Mic Fix     -          1.4        not installed"* ]]'
+ok "B lists both tools as on" '[[ "${out}" == *"Typing Nag           ${TN}        ${TN}        on"* && "${out}" == *"Language Fix         ${LF}        ${LF}        on"* ]]'
+ok "B telegram not installed" '[[ "${out}" == *"Telegram Mic Fix     -          ${TMF}        not installed"* ]]'
 ok "B health checks" '[[ "${out}" == *"✓ Hammerspoon is running"* && "${out}" == *"✓ Hammerspoon has Accessibility permission"* ]]'
 set_setting vibeToolkit.language-fix.off 1 b:1
 p=$(( $(date +%s) + 1800 )); set_setting vibeToolkit.typing-nag.pausedUntil "${p}" "n:${p}"
@@ -138,7 +140,7 @@ rm -f "${DEF}/vibeToolkit.language-fix.off" "${DEF}/vibeToolkit.typing-nag.pause
 echo "== C: install again (same versions)"
 echo 'return { switchLayout = false } -- mine too' > "$(R)/config/language-fix.lua"
 out=$(vt install typing-nag language-fix)
-ok "C reinstall messages" '[[ "${out}" == *"Typing Nag 1.5 is already installed. Reinstalling it"* && "${out}" == *"✓ Language Fix 1.1 is running"* ]]'
+ok "C reinstall messages" '[[ "${out}" == *"Typing Nag ${TN} is already installed. Reinstalling it"* && "${out}" == *"✓ Language Fix ${LF} is running"* ]]'
 ok "C no duplicate init lines" '[ "$(hs_lines "-- vibe-toolkit")" = 4 ]'
 ok "C your settings kept" 'grep -q "mine too" "$(R)/config/language-fix.lua" && grep -q "mine" "$(R)/config/typing-nag.lua"'
 ok "C no what's new" '[[ "${out}" != *"What'"'"'s new"* ]]'
@@ -155,7 +157,7 @@ ok "E says which tool and why" '[[ "${out}" == *"✗ Language Fix didn'"'"'t loa
 ok "E status shows it" '[[ "$(vt)" == *"didn'"'"'t load"* ]]'
 ok "E the other tool still runs" '[ "$(setting vibeToolkit.typing-nag.loaded)" = ok ]'
 out=$(vt install language-fix)
-ok "E reinstalling the good version fixes it" '[[ "${out}" == *"✓ Language Fix 1.1 is running"* ]]'
+ok "E reinstalling the good version fixes it" '[[ "${out}" == *"✓ Language Fix ${LF} is running"* ]]'
 ok "E …and points the installed copy back at its package" '[ "$(cat "$(R)/source")" = "${PKG}" ]'
 
 echo "== F: uninstall one tool"
@@ -170,7 +172,7 @@ echo "== G: the installed command without its package folder"
 mv "${PKG}" "${PKG}.away"
 out=$(bash "$(R)/vibe-toolkit" 2>&1); out2=$(bash "$(R)/vibe-toolkit" install --all 2>&1)
 mv "${PKG}.away" "${PKG}"
-ok "G status still works" '[[ "${out}" == *"Typing Nag"*"1.5"*"on"* ]]'
+ok "G status still works" '[[ "${out}" == *"Typing Nag"*"${TN}"*"on"* ]]'
 ok "G install explains what to do" '[[ "${out2}" == *"is gone. Clone it again"* ]]'
 
 echo "== H: uninstall everything (Vibe Toolkit installed Hammerspoon)"
@@ -216,11 +218,11 @@ printf 'local VERSION = "1.0"\n' > "$(H)/layout-fix.lua"; echo 'return {} -- lf'
 mv "$(H)/.typing-nag-installed-hammerspoon" "$(H)/.layout-fix-installed-hammerspoon"
 set_setting layoutFix.loadedAt x s:x
 out=$(vt install typing-nag)
-ok "K both move in, even though only one was named" '[[ "${out}" == *"Moving Typing Nag 1.4"* && "${out}" == *"Moving layout-fix 1.0 into Vibe Toolkit as Language Fix (its new name)"* && "${out}" == *"Updating Language Fix 1.0 → 1.1"* ]]'
-ok "K what's new for a one-step update has no version headings" '[[ "${out}" == *"What'"'"'s new in Language Fix since 1.0:"$'"'"'\n'"'"'"  • Layout Fix is now called Language Fix"* ]]'
+ok "K both move in, even though only one was named" '[[ "${out}" == *"Moving Typing Nag 1.4"* && "${out}" == *"Moving layout-fix 1.0 into Vibe Toolkit as Language Fix (its new name)"* && "${out}" == *"Updating Language Fix 1.0 → ${LF}"* ]]'
+ok "K what's new lists each version since 1.0" '[[ "${out}" == *"What'"'"'s new in Language Fix since 1.0:"$'"'"'\n'"'"'"  ${LF}"* && "${out}" == *"    • Layout Fix is now called Language Fix"* ]]'
 ok "K old lines and files gone, configs moved" '[ "$(hs_lines "-- layout-fix")" = 0 ] && [ ! -e "$(H)/layout-fix.lua" ] && grep -q "lf" "$(R)/config/language-fix.lua" && [ -z "$(setting layoutFix.loadedAt)" ]'
 ok "K the old layout-fix files went to the Trash under their old names" '[ -f "${HOME}/.Trash/layout-fix.lua" ] && [ -f "${HOME}/.Trash/layout-fix-config.lua" ] && [ -f "${HOME}/.Trash/layout-fix-uninstall.sh" ]'
-ok "K status lists it as Language Fix, on" '[[ "$(vt)" == *"Language Fix         1.1        1.1        on"* ]]'
+ok "K status lists it as Language Fix, on" '[[ "$(vt)" == *"Language Fix         ${LF}        ${LF}        on"* ]]'
 ok "K marker converted" '[ -f "$(H)/.vibe-toolkit-installed-hammerspoon" ] && [ ! -f "$(H)/.layout-fix-installed-hammerspoon" ]'
 
 echo "== L: update through git"
@@ -231,10 +233,10 @@ newhome; vt_clone() { bash "${CLONE}/vibe-toolkit" "$@" 2>&1 < /dev/null; }
 vt_clone install --all >/dev/null
 out=$(vt_clone update)
 ok "L nothing new" '[[ "${out}" == *"Everything installed is up to date."* && "${out}" != *"New in Vibe Toolkit"* ]]'
-(cd "${ORIGIN}" && sed -i "0,/^## /s//## 1.6 — 2026-12-02\n- Louder.\n\n## /" tools/typing-nag/CHANGELOG.md && git commit -qam "typing nag 1.6")
+(cd "${ORIGIN}" && sed -i "0,/^## /s//## 9.9 — 2026-12-02\n- Louder.\n\n## /" tools/typing-nag/CHANGELOG.md && git commit -qam "typing nag 9.9")
 out=$(bash "${T}/brew/bin/vibe-toolkit" update 2>&1 < /dev/null); show "${out}"
-ok "L pulls and updates only what changed" '[[ "${out}" == *"Updating Typing Nag 1.5 → 1.6"* && "${out}" != *"Language Fix"* && "${out}" == *"  • Louder."* ]]'
-ok "L installed" 'grep -q "^version=1.6$" "$(R)/tools/typing-nag/tool.conf"'
+ok "L pulls and updates only what changed" '[[ "${out}" == *"Updating Typing Nag ${TN} → 9.9"* && "${out}" != *"Language Fix"* && "${out}" == *"  • Louder."* ]]'
+ok "L installed" 'grep -q "^version=9.9$" "$(R)/tools/typing-nag/tool.conf"'
 # A tool built later (the way Claude starts one: a copy of the template) reaches you through update.
 new_tool() {  # new_tool <package dir> <id> <Name>
   cp -R "$1/templates/hammerspoon-tool" "$1/tools/$2"; mv "$1/tools/$2/tool.lua" "$1/tools/$2/$2.lua"
@@ -260,7 +262,7 @@ ok "M no tests, history or git" '[[ "${list}" != *"/test/"* && "${list}" != *"do
 U=$(mktemp -d); (cd "${U}" && python3 -c "import zipfile,sys; zipfile.ZipFile(sys.argv[1]).extractall()" "${ZIP}")
 newhome
 out=$(bash "${U}/vibe-toolkit/vibe-toolkit" install --all 2>&1 < /dev/null)
-ok "M a friend installs from the unzipped folder" '[[ "${out}" == *"✓ Typing Nag 1.5 is running"* && "${out}" == *"✓ Language Fix 1.1 is running"* ]]'
+ok "M a friend installs from the unzipped folder" '[[ "${out}" == *"✓ Typing Nag ${TN} is running"* && "${out}" == *"✓ Language Fix ${LF} is running"* ]]'
 vt uninstall --all >/dev/null
 
 echo "== N: the template a new tool starts from"
@@ -310,8 +312,8 @@ newhome; vt install language-fix >/dev/null
 set_setting vibeToolkit.language-fix.off 1 b:1
 sed -i 's/^local VERSION = .*/local VERSION = "0.9"/' "$(R)/hub.lua"
 out=$(vt install language-fix)
-ok "T an off tool isn't called running" '[[ "${out}" == *"✓ Language Fix 1.1 is installed (turned off in its menu)"* ]]'
-ok "T Vibe Toolkit's update shows its what's new" '[[ "${out}" == *"Updating Vibe Toolkit 0.9 → 1.0"* && "${out}" == *"What'"'"'s new in Vibe Toolkit since 0.9:"* && "${out}" == *"One menu bar icon for all your tools"* ]]'
+ok "T an off tool isn't called running" '[[ "${out}" == *"✓ Language Fix ${LF} is installed (turned off in its menu)"* ]]'
+ok "T Vibe Toolkit's update shows its what's new" '[[ "${out}" == *"Updating Vibe Toolkit 0.9 → ${VT}"* && "${out}" == *"What'"'"'s new in Vibe Toolkit since 0.9:"* && "${out}" == *"One menu bar icon for all your tools"* ]]'
 vt uninstall --all >/dev/null
 
 echo "== U: an app tool whose uninstaller leaves something behind"

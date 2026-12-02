@@ -5,17 +5,17 @@ fix and get an OK before building it or installing it on the Mac.
 
 ## Next: finish Vibe Toolkit (plan agreed 2026-12-01)
 
-The hub, the `vibe-toolkit` command, Typing Nag 1.5 and Language Fix 1.1 are built and tested in
-the sandbox (PR #1), with their icons drawn on the Mac. Still to do:
+Vibe Toolkit 1.0 (PR #1) is installed on the Conductor Mac. 1.1 puts everything in the bag (PR #2).
+Still to do:
 
-- [ ] **Telegram Mic Fix 1.5 in the hub:** a `--set-enabled on|off` flag, a notification when its
-  state changes, and hiding its own icon only while the hub is running. Its row then gets Pause
-  and Turn Off like the others. Mac only. (Its `package.sh` already stopped copying a zip to
-  `~/Desktop`, on 2026-12-01: untested on the Mac.)
-- [ ] **Install on both Macs** (ask first): the Install line from `README.md`. On the Conductor
-  Mac it moves typing nag 1.1 in; on the other Mac (the owner runs it) typing-nag 1.4, layout-fix
-  1.0 (moving in as Language Fix) and telegram-mic-fix 1.4. Then check by eye: the menus, icon spacing, the dot, Hammerspoon's
-  icon hidden, Edit Settings…, Uninstall in Terminal.
+- [ ] **Get 1.1 onto the Conductor Mac** (ask first): `vibe-toolkit update` after PR #2 is merged.
+  Then check by eye: only the bag in the menu bar; Telegram Mic Fix's row (status, Pause, Turn
+  Off, Show Log); its tuning fork gone, and back within a minute if Hammerspoon is quit; macOS
+  asks again for Telegram Mic Fix's microphone access (its binary changed).
+- [ ] **Accessibility on the Conductor Mac:** on 2026-12-02 Hammerspoon there didn't have it, so
+  Typing Nag and Language Fix can't work until it's turned on (the bag's first item opens the page).
+- [ ] **Install on the other Mac** (the owner runs the Install line): moves typing-nag 1.4,
+  layout-fix 1.0 (as Language Fix) and telegram-mic-fix 1.4 in.
 
 ## Open bugs
 

@@ -41,7 +41,7 @@ function M.new(opts)
     clock = opts.start or START, timers = {}, alerts = {}, tasks = {}, executed = {}, menubars = {}, taps = {},
     hotkeys = {}, watchers = {}, reloads = 0, consoleOpened = 0, menuIcon = nil, autoLaunch = nil,
     ax = opts.ax ~= false, dialogAnswer = nil, dialogs = {}, frontApp = "com.apple.TextEdit",
-    played = {}, settings = {}, printed = {}, urls = {}, dialogInfo = {},
+    played = {}, settings = {}, printed = {}, urls = {}, dialogInfo = {}, posted = {}, noteWatchers = {},
   }
 
   -- ---------- clock ----------
@@ -376,6 +376,37 @@ function M.new(opts)
       })
     end,
   })
+  -- Distributed notifications: sim.posted records what's posted, sim.onPost(name, info) plays the
+  -- other app, and sim.deliver(name, info) is that app posting back.
+  local distributednotifications = strict("hs.distributednotifications", {
+    new = function(fn, name, object)
+      want(isFn(fn), "distributednotifications.new needs a function")
+      want(name == nil or type(name) == "string", "distributednotifications.new: name must be a string")
+      local w = { fn = fn, name = name, on = false }
+      sim.noteWatchers[#sim.noteWatchers + 1] = w
+      return strict("distributednotifications object", {
+        start = function(self) w.on = true; return self end,
+        stop = function(self) w.on = false; return self end,
+      })
+    end,
+    post = function(name, sender, info)
+      want(type(name) == "string", "distributednotifications.post needs a name")
+      want(sender == nil or type(sender) == "string", "distributednotifications.post: sender must be a string")
+      want(info == nil or type(info) == "table", "distributednotifications.post: userInfo must be a table")
+      for k, v in pairs(info or {}) do want(type(k) == "string" and type(v) == "string", "userInfo keys and values must be strings") end
+      sim.posted[#sim.posted + 1] = { name = name, info = info }
+      if sim.onPost then sim.onPost(name, info) end
+    end,
+  })
+  function sim.deliver(name, info)
+    for _, w in ipairs(sim.noteWatchers) do
+      if w.on and (w.name == nil or w.name == name) then w.fn(name, "", info) end
+    end
+  end
+  function sim.lastPosted(name)
+    for i = #sim.posted, 1, -1 do if sim.posted[i].name == name then return sim.posted[i] end end
+  end
+
   local application = strict("hs.application", {
     frontmostApplication = function()
       return strict("application", { bundleID = function() return sim.frontApp end })
@@ -387,6 +418,7 @@ function M.new(opts)
     settings = settings, image = image, styledtext = styledtext, canvas = canvas, menubar = menubar,
     eventtap = eventtap, keycodes = keycodes, hotkey = hotkey, sound = sound, fs = fs, alert = alert,
     dialog = dialog, task = task, pathwatcher = pathwatcher, application = application,
+    distributednotifications = distributednotifications,
     pasteboard = strict("hs.pasteboard", {}),  -- language-fix's own test models the clipboard
     urlevent = strict("hs.urlevent", {
       bind = function(name, fn)

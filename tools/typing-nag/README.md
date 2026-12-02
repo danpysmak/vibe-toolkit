@@ -29,13 +29,14 @@ Vibe Toolkit icon → Typing Nag:
 | Turn Off | quiet until you choose Turn On |
 | Sound ▸ | pick a sound (plays on select), Random from the Pack, or any macOS sound |
 | Voice Escalation | robot voice from the 2nd nag in one burst; uncheck to silence |
-| Show in Menu Bar | its own icon with the count; turn it off to keep just the Vibe Toolkit icon |
-| Edit Settings… | your settings file (below) |
+| Nag After ▸ | how many characters before the first nag: 40, 60 (default), 80 or 120 |
+| Show Count in Menu Bar | its own mic icon with today's count, next to the Vibe Toolkit bag (off by default) |
 | Uninstall Typing Nag… | removes it and its settings, and checks that they're gone |
 
 ## Settings
 
-Menu → **Edit Settings…** opens `~/.hammerspoon/vibe-toolkit/config/typing-nag.lua`. Saving it
+Sound, voice and Nag After are in its menu. Everything else is in
+`~/.hammerspoon/vibe-toolkit/config/typing-nag.lua` (or ask Claude to change it). Saving the file
 applies it right away, and updates never touch it. It overrides any option from the `cfg` block at
 the top of `typing-nag.lua`: threshold (60 chars), repeat interval, idle reset (4 s), voice
 (`Zarvox`, `Bad News`, `Whisper`, …), the on-screen messages and voice lines, and apps to ignore

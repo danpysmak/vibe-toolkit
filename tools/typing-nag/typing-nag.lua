@@ -1,7 +1,7 @@
 -- Typing Nag: a sound and an on-screen nudge when you hand-type a long burst of text.
 -- A Vibe Toolkit tool: the hub loads it, turns it on and off, and shows its menu and icon.
 -- Don't edit the installed copy: updates replace it. Your settings go in
--- ~/.hammerspoon/vibe-toolkit/config/typing-nag.lua (menu → Edit Settings…), which updates never touch.
+-- ~/.hammerspoon/vibe-toolkit/config/typing-nag.lua (its menu has the common ones), which updates never touch.
 local ctx = ...
 local cfg = {
   threshold   = 60,     -- characters in one burst before the first nag (~10 words)
@@ -29,7 +29,9 @@ local cfg = {
 }
 for k, v in pairs(ctx.config or {}) do cfg[k] = v end
 
-local KEY = "typingNag."  -- hs.settings prefix: sound choice, voice toggle, today's count
+local KEY = "typingNag."  -- hs.settings prefix: sound choice, voice toggle, threshold, today's count
+-- What you pick in the menu wins over the settings file.
+if type(hs.settings.get(KEY .. "threshold")) == "number" then cfg.threshold = hs.settings.get(KEY .. "threshold") end
 local SOUNDS_DIR = ctx.dir .. "/sounds/"
 local M = {}
 local count, lastKey, nextNag, burstNags = 0, 0, cfg.threshold, 0
@@ -191,6 +193,21 @@ local function soundItem(name, label)
   end }
 end
 
+local THRESHOLDS = { 40, 60, 80, 120 }
+local function thresholdMenu()
+  local list = { table.unpack(THRESHOLDS) }
+  local found = false
+  for _, n in ipairs(list) do found = found or n == cfg.threshold end
+  if not found then list[#list + 1] = cfg.threshold; table.sort(list) end  -- a value from your settings file
+  local items = {}
+  for _, n in ipairs(list) do
+    items[#items + 1] = { title = n .. " Characters", checked = cfg.threshold == n, fn = function()
+      cfg.threshold = n; hs.settings.set(KEY .. "threshold", n); reset()
+    end }
+  end
+  return items
+end
+
 function M.menu()
   local sounds = { soundItem("random", "Random from the Pack"), { title = "-" } }
   for _, n in ipairs(PACK) do sounds[#sounds + 1] = soundItem(n) end
@@ -204,6 +221,7 @@ function M.menu()
         voiceOn = not voiceOn; hs.settings.set(KEY .. "voice", voiceOn)
         if voiceOn then sayLine() end
       end },
+    { title = "Nag After", menu = thresholdMenu() },
   }
 end
 

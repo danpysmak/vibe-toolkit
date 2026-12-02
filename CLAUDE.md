@@ -23,8 +23,10 @@ These rules come from the build chats in `docs/history/`. Breaking them caused r
   Don't merge tools or share state between them.
 - **Nothing may sit silently in the system.** Every tool has a visible off switch (its row in the
   hub, or its own menu bar icon) and an uninstall that removes everything and confirms that it did.
-- **Keep the menus clean.** One hub icon; a tool gets its own icon only if the owner pins it
-  (Typing Nag is pinned by default). Every tool's menu has the same layout (see `hub/NOTES.md`).
+- **One icon, the bag.** Every tool, app tools included, lives in the Vibe Toolkit menu; no tool
+  adds its own menu bar icon unless the owner turns it on (only Typing Nag's count can be). Each
+  tool's menu has Pause for 1 Hour, Turn Off and Uninstall, plus **that tool's own settings** as
+  menu items; menus don't have to look alike (the owner, 2026-12-02). See `hub/NOTES.md`.
 - **Keep a reference copy of anything you replace or remove** (see `language-fix/reference/`).
   Move old things to the Trash rather than deleting them.
 - **Don't break what works; add an option.** For example, `club-bonk-double` was added next to
@@ -90,19 +92,28 @@ through Conductor's `RunLocalCommand` tool, and the owner approves each command.
 ## Tool contract
 
 **`tool.conf`** (`key=value`, `#` comments): `name` (Title Case, shown in menus), `kind`
-(`hammerspoon` or `app`), `summary` (one line, ASCII), `icon` (SF Symbol), `pinned` (`yes`: own
-icon by default), `accessibility` (`yes` if it needs it), `settings` (its `hs.settings` key
-prefix; uninstall deletes those keys), `files` (what to install). App tools: `app` (path under
-`~`), `build`, `installer`, `uninstaller`, `password` (`yes` if it asks for one). The installed
-copy gets `version=`.
+(`hammerspoon` or `app`), `summary` (one line, ASCII), `icon` (SF Symbol), `pin` (only if it has
+something to show in the menu bar: the menu item that turns its own icon on, e.g. "Show Count in
+Menu Bar") and `pinned` (`yes`: on by default; keep it `no`), `accessibility` (`yes` if it needs
+it), `settings` (its `hs.settings` key prefix; uninstall deletes those keys), `files` (what to
+install). App tools: `control` (the notification name the hub and the app talk under), `app`
+(path under `~`), `build`, `installer`, `uninstaller`, `paths` (everything it installs, checked
+on uninstall), `password` (`yes` if it asks for one). The installed copy gets `version=`.
 
 **A Hammerspoon tool** (`tools/<id>/<id>.lua`) is a chunk the hub loads with a context
 (`local ctx = ...`: `id`, `name`, `version`, `dir`, `config` = the user's settings table,
 `refresh()` to redraw its icon/menu). It returns a table with `start()` and `stop()` (required;
 `stop` undoes everything `start` did) and optionally `status()` (grey line(s) atop its menu),
-`badge()` (text drawn next to its pinned icon) and `menu()` (its own items). Create watchers and
+`badge()` (text drawn next to its own icon, if it has one) and `menu()` (its own items: put its
+settings here, saved in `hs.settings`, winning over the settings file). Create watchers and
 hotkeys at load but start them only in `start()`. Never build your own menu bar item, pause
 logic, settings loading or `loadedAt`: the hub does those.
+
+**An app tool** (its own app, e.g. Telegram Mic Fix) talks to the hub through distributed
+notifications named after `control`: it answers `<control>.command` {action: on, off, status,
+…} with `<control>.state` {enabled, lines, version, …} whenever that changes, and hides its own
+menu bar icon only while the hub's heartbeat (`local.vibe-toolkit.hub`, every 20 s) names it in
+`showing`. Details in `hub/NOTES.md`.
 
 **The installed layout:** `~/.hammerspoon/vibe-toolkit/` with `hub.lua`, `tools/<id>/`,
 `config/<id>.lua` (the user's, created from the tool's `config.lua` once, never overwritten), the

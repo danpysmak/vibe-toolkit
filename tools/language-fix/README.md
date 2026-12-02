@@ -27,7 +27,8 @@ moves it in under its new name and keeps your settings file.
 2. Press **⌘'**.
 
 Its menu is Vibe Toolkit icon → Language Fix: **Pause for 1 Hour** or **Turn Off** when an app
-needs ⌘' for itself, **Edit Settings…**, and **Uninstall Language Fix…**.
+needs ⌘' for itself, **Switch Keyboard Language Too** (on: your keyboard switches to the language
+the text was converted into), and **Uninstall Language Fix…**.
 
 Nothing selected? You get a short "Select the text first" hint, and nothing changes. In code
 editors (VS Code, Cursor, Zed), ⌘C with nothing selected copies the whole line. Language fix
@@ -35,8 +36,9 @@ recognizes that copy and leaves the line alone. **⌘Z** undoes a conversion.
 
 ## Settings
 
-Menu → **Edit Settings…** opens `~/.hammerspoon/vibe-toolkit/config/language-fix.lua`. Saving it
-applies it right away, and updates never touch it. For example:
+Switch Keyboard Language Too is in its menu. Everything else, like a different shortcut, is in
+`~/.hammerspoon/vibe-toolkit/config/language-fix.lua` (or ask Claude to change it). Saving the
+file applies it right away, and updates never touch it. For example:
 ```lua
 return {
   hotkey       = { mods = { "cmd", "alt" }, key = "a" },  -- a different shortcut
