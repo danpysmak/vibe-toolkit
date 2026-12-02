@@ -15,6 +15,10 @@
 //  2. While something records from "Telegram Mic Fix", it plays your real mic into it, converted
 //     to 48 kHz. When the recording stops, it closes your mic.
 // Turned off (menu bar → Turn Off), it does neither.
+//
+// In Vibe Toolkit it has no menu bar icon of its own: the Vibe Toolkit menu (a Hammerspoon hub)
+// shows it and controls it through distributed notifications (see "Vibe Toolkit" below). Without
+// the hub, it shows its own tuning fork icon.
 
 import AppKit
 import AVFoundation
@@ -435,6 +439,7 @@ final class Controller: NSObject, NSMenuDelegate {
         item.menu = NSMenu()
         item.menu?.delegate = self
         statusItem = item
+        listenToVibeToolkit()
 
         findDevices()
         CA.listen(CA.system, kAudioHardwarePropertyDevices) { [weak self] in MainActor.assumeIsolated { self?.devicesChanged() } }
@@ -468,6 +473,7 @@ final class Controller: NSObject, NSMenuDelegate {
         }
         evaluate()  // also undoes a switch left behind if the app was killed
         refreshBridge()
+        publish(force: true)  // a hub that's running answers, and the icon hides
     }
 
     func shutdown(_ why: String) {
@@ -634,6 +640,73 @@ final class Controller: NSObject, NSMenuDelegate {
         button.image = image
         button.appearsDisabled = !enabled
         button.toolTip = "Telegram Mic Fix: " + (!enabled ? "off" : bridge.running ? "passing your mic to Telegram" : "on")
+        publish()
+    }
+
+    // MARK: Vibe Toolkit
+    //
+    // The hub (Hammerspoon) says "local.vibe-toolkit.hub" every 20 s, with the apps it shows in
+    // "showing". While that includes us, our own icon is hidden; a minute without it and the icon
+    // comes back, so the app never runs unseen. The hub sends "local.telegram-mic-fix.command"
+    // (on, off, showLog, allowMic, status), and we post "local.telegram-mic-fix.state" whenever
+    // what its menu shows changes.
+    static let hubBeat = Notification.Name("local.vibe-toolkit.hub")
+    static let command = Notification.Name("local.telegram-mic-fix.command")
+    static let state = Notification.Name("local.telegram-mic-fix.state")
+    var lastHubBeat: Date?
+    var lastPublished: [String: String] = [:]
+    var inHub: Bool { lastHubBeat.map { Date().timeIntervalSince($0) < 60 } ?? false }
+
+    func listenToVibeToolkit() {
+        let dc = DistributedNotificationCenter.default()
+        dc.addObserver(forName: Controller.hubBeat, object: nil, queue: .main) { [weak self] n in
+            let showing = (n.userInfo?["showing"] as? String ?? "").split(separator: ",").map(String.init)
+            MainActor.assumeIsolated {
+                self?.lastHubBeat = showing.contains("telegram-mic-fix") ? Date() : nil
+                self?.updateVisibility()
+            }
+        }
+        dc.addObserver(forName: Controller.command, object: nil, queue: .main) { [weak self] n in
+            let action = n.userInfo?["action"] as? String ?? ""
+            MainActor.assumeIsolated { self?.handle(action) }
+        }
+        Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.updateVisibility() }
+        }
+        updateVisibility()
+    }
+
+    func handle(_ action: String) {
+        switch action {
+        case "on": if !enabled { log("turned on from Vibe Toolkit"); setEnabled(true) }
+        case "off": if enabled { log("turned off from Vibe Toolkit"); setEnabled(false) }
+        case "showLog": showLog()
+        case "allowMic": openMicSettings()
+        case "status": break
+        default: log("unknown request from Vibe Toolkit: \(action)")
+        }
+        publish(force: true)
+    }
+
+    /// What the hub's menu shows: on/off, the status lines, and whether to offer microphone access.
+    func publish(force: Bool = false) {
+        let info: [String: String] = [
+            "enabled": enabled ? "1" : "0", "micAllowed": micAllowed ? "1" : "0",
+            "lines": statusLines().joined(separator: "\n"), "version": appVersion,
+        ]
+        guard force || info != lastPublished else { return }
+        lastPublished = info
+        DistributedNotificationCenter.default().postNotificationName(Controller.state, object: nil, userInfo: info, deliverImmediately: true)
+    }
+
+    func updateVisibility() {
+        guard let item = statusItem else { return }
+        let show = !inHub
+        if item.isVisible != show {
+            item.isVisible = show
+            log(show ? "showing the tuning fork icon (Vibe Toolkit's menu isn't showing Telegram Mic Fix)"
+                     : "Vibe Toolkit's menu shows Telegram Mic Fix: tuning fork icon hidden")
+        }
     }
 
     func statusLines() -> [String] {
@@ -684,8 +757,12 @@ final class Controller: NSObject, NSMenuDelegate {
     }
 
     @objc func toggle() {
-        enabled.toggle()
-        log(enabled ? "turned on" : "turned off")
+        log(enabled ? "turned off" : "turned on")
+        setEnabled(!enabled)
+    }
+
+    func setEnabled(_ on: Bool) {
+        enabled = on
         note = ""
         evaluate()
         refreshBridge()

@@ -296,7 +296,9 @@ install_app_tool() {  # app tools build and install themselves; vibe-toolkit rec
     bash "${src}/${build}"
   fi
   bash "${src}/${installer}"
-  mkdir -p "${ROOT}/tools/${id}"
+  # Its record, and what the Vibe Toolkit menu needs to show it (its icons).
+  rm -rf "${ROOT}/tools/${id}"; mkdir -p "${ROOT}/tools/${id}"
+  for f in $(conf "${src}/tool.conf" files); do [ -e "${src}/${f}" ] && cp -R "${src}/${f}" "${ROOT}/tools/${id}/"; done
   { grep -v '^version=' "${src}/tool.conf"; echo "version=${new}"; } > "${ROOT}/tools/${id}/tool.conf"
 }
 
@@ -423,14 +425,29 @@ cmd_install() {
     write_init
   fi
   install_command
+
+  # 2. App tools: they install themselves (with their own messages), before Hammerspoon starts
+  # again, so the Vibe Toolkit menu finds them when it loads.
+  for id in ${app_ids}; do
+    say ""
+    install_app_tool "${id}"
+    defaults delete "${DOMAIN}" "vibeToolkit.${id}.loaded" >/dev/null 2>&1 || true
+  done
+
   if [ -n "${need_hub}" ]; then
     say ""
     if hs_start_and_wait; then
+      for id in ${app_ids}; do  # an app answers the menu a moment after it loads
+        for _ in $(seq 1 20); do [ "$(setting "vibeToolkit.${id}.loaded")" = ok ] && break; sleep 0.5; done
+        if [ "$(setting "vibeToolkit.${id}.loaded")" = ok ]; then results="${results} ${id}:app"
+        else say "✗ $(name_of "${id}") didn't answer the Vibe Toolkit menu, so it shows its own menu bar icon"; fi
+      done
       for r in ${results}; do
         id=${r%%:*}; st=$(tool_state "${id}"); new=$(available_version "${id}")
+        [ "${r#*:}" = app ] && st="${st} (in the Vibe Toolkit menu)"
         case "${st}" in
-          on) say "✓ $(name_of "${id}") ${new} is running" ;;
-          off) say "✓ $(name_of "${id}") ${new} is installed (turned off in its menu)" ;;
+          on*) say "✓ $(name_of "${id}") ${new} is running${st#on}" ;;
+          off*) say "✓ $(name_of "${id}") ${new} is installed (turned off in its menu)" ;;
           paused*) say "✓ $(name_of "${id}") ${new} is installed (${st})" ;;
           *) say "✗ $(name_of "${id}") ${st}" ;;
         esac
@@ -445,18 +462,12 @@ cmd_install() {
     fi
     for r in ${results}; do
       id=${r%%:*}; old=${r#*:}
-      if [ -n "${old}" ] && [ "${old}" != "$(available_version "${id}")" ]; then
+      if [ -n "${old}" ] && [ "${old}" != app ] && [ "${old}" != "$(available_version "${id}")" ]; then
         say ""; say "What's new in $(name_of "${id}") since ${old}:"
         whats_new "${PKG}/tools/${id}/CHANGELOG.md" "${old}"
       fi
     done
   fi
-
-  # 2. App tools: they run on their own and install themselves (with their own messages).
-  for id in ${app_ids}; do
-    say ""
-    install_app_tool "${id}"
-  done
 
   say ""
   if [ -n "${need_hub}" ] && { [ -n "${NEW_HAMMERSPOON}" ] || [ "$(setting vibeToolkit.accessibility)" = 0 ]; }; then
@@ -522,7 +533,7 @@ uninstall_app_tool() {
     IFS=';'
   done
   IFS="${IFS_OLD}"
-  if [ -z "${left}" ]; then rm -rf "${ROOT}/tools/${id}"; fi
+  if [ -z "${left}" ]; then rm -rf "${ROOT}/tools/${id}"; delete_settings "vibeToolkit.${id}.*"; fi
 }
 
 remove_hub() {  # the hub, its init.lua lines and settings; Hammerspoon too if Vibe Toolkit installed it
@@ -640,7 +651,9 @@ cmd_status() {
     if [ -n "${PKG}" ] && [ -f "${PKG}/tools/${id}/CHANGELOG.md" ]; then avail=$(available_version "${id}"); fi
     if [ -z "${v}" ]; then st="not installed"
     elif [ ! -f "${ROOT}/tools/${id}/tool.conf" ]; then st="installed the old way: run vibe-toolkit install"
-    elif [ "$(conf "${ROOT}/tools/${id}/tool.conf" kind)" = app ]; then st="runs on its own (its own menu bar icon)"
+    elif [ "$(conf "${ROOT}/tools/${id}/tool.conf" kind)" = app ]; then
+      if [ -f "${ROOT}/hub.lua" ] && [ "$(setting "vibeToolkit.${id}.loaded")" = ok ]; then st="$(tool_state "${id}") (in the Vibe Toolkit menu)"
+      else st="runs on its own (its own menu bar icon)"; fi
     else st=$(tool_state "${id}"); fi
     if [ "${avail}" != "-" ] && [ -n "${v}" ] && [ "${v}" != "${avail}" ]; then st="${st} (update available)"; fi
     printf '  %-20s %-10s %-10s %s\n' "$(name_of "${id}")" "${v:--}" "${avail}" "${st}"

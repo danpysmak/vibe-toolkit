@@ -4,6 +4,10 @@ To ship a new version: add a section at the top (the first `## ` heading is the 
 run `bash package.sh` on a Mac with Xcode or its Command Line Tools. Running the new `install.sh` on a Mac that already has
 Telegram Mic Fix updates it in place and prints that section.
 
+## 1.5 — 2026-12-02
+- Telegram Mic Fix is now in the Vibe Toolkit menu, with what it's doing, Pause for 1 Hour, Turn Off, Show Log and Uninstall. Its own tuning fork icon is hidden while that menu is there, and comes back within a minute if it isn't, so it never runs unseen.
+- After this update, macOS asks again to let it use the microphone: click Allow.
+
 ## 1.4 — 2026-11-13
 - Picking your mic in System Settings → Sound no longer stops the fix. That page keeps the mic open for its level meter while it's open, even in the background, and the fix mistook it for a call.
 - AirPods: macOS switches the input to them whenever you put them in. If that happens while Telegram is active, taking them out no longer leaves "Telegram Mic Fix" as your input everywhere.

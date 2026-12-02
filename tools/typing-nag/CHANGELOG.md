@@ -3,6 +3,10 @@
 To ship a new version: add a section at the top. The first `## ` heading is the version, and its
 bullets are what `vibe-toolkit install` and `update` print as "What's new". Write them for the user.
 
+## 1.6 — 2026-12-02
+- Typing Nag no longer has its own menu bar icon: it's in the Vibe Toolkit menu. Turn on Show Count in Menu Bar in its menu to get the mic with today's count back.
+- New in its menu: Nag After, to choose how many characters it lets you type before it nags (40, 60, 80 or 120).
+
 ## 1.5 — 2026-12-01
 - Typing Nag is now part of Vibe Toolkit. Its menu is in the Vibe Toolkit menu bar icon, and it keeps its own icon with today's count. Turn off Show in Menu Bar if you'd rather have just the Vibe Toolkit icon.
 - Besides Pause for 1 Hour, you can now Turn Off Typing Nag until you turn it on again.

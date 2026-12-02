@@ -26,6 +26,8 @@ local cfg = {
 }
 
 for k, v in pairs(ctx and ctx.config or {}) do cfg[k] = v end  -- your settings
+-- What you pick in the menu wins over the settings file.
+if type(hs.settings.get("languageFix.switchLayout")) == "boolean" then cfg.switchLayout = hs.settings.get("languageFix.switchLayout") end
 
 local M = {}
 local pb = hs.pasteboard
@@ -269,6 +271,15 @@ end
 
 function M.status()
   return { "Select text, then press " .. shortcut() }
+end
+
+function M.menu()
+  return {
+    { title = "Switch Keyboard Language Too", checked = cfg.switchLayout == true, fn = function()
+        cfg.switchLayout = not cfg.switchLayout
+        hs.settings.set("languageFix.switchLayout", cfg.switchLayout)
+      end },
+  }
 end
 
 return M

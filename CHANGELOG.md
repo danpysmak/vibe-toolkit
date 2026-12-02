@@ -4,6 +4,10 @@ Vibe Toolkit itself: the hub (its menu bar icon) and the `vibe-toolkit` command.
 own `CHANGELOG.md` in `tools/<tool>/`. To ship a new version, add a section at the top: the first
 `## ` heading is the version, and its bullets are what the installer prints as "What's new".
 
+## 1.1 — 2026-12-02
+- One icon for everything: Telegram Mic Fix is now in the Vibe Toolkit menu too, and Typing Nag no longer adds its own icon unless you ask for it.
+- Each tool's menu now has that tool's own settings, instead of an Edit Settings… item that opened a file.
+
 ## 1.0 — 2026-12-01
 - One menu bar icon for all your tools. Each tool has its own row: Pause for 1 Hour, Turn Off, its own options, Show in Menu Bar, Edit Settings… and Uninstall.
 - With nothing pinned, the Vibe Toolkit icon is the only one in your menu bar. A dot on it means a tool is paused, off or didn't load; greyed out means none is running.

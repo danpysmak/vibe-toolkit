@@ -3,6 +3,9 @@
 To ship a new version: add a section at the top. The first `## ` heading is the version, and its
 bullets are what `vibe-toolkit install` and `update` print as "What's new". Write them for the user.
 
+## 1.2 — 2026-12-02
+- New in its menu: Switch Keyboard Language Too. Turn it off to fix the text but leave your keyboard as it is.
+
 ## 1.1 — 2026-12-02
 - Layout Fix is now called Language Fix: it fixes text typed in the wrong language. Same shortcut (⌘'), same settings.
 - Language Fix is now part of Vibe Toolkit, so it has a menu: Vibe Toolkit menu bar icon → Language Fix. Pause it for an hour, or turn it off when an app needs ⌘' for itself.

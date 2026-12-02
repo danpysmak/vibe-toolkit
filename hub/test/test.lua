@@ -51,8 +51,9 @@ local function mktool(id, name, opts)
   opts = opts or {}
   local dir = ROOT .. "/tools/" .. id
   sh("mkdir -p '" .. dir .. "'")
-  write(dir .. "/tool.conf", ("name=%s\nkind=%s\nversion=%s\npinned=%s\naccessibility=%s\n")
-    :format(name, opts.kind or "hammerspoon", opts.version or "2.0", opts.pinned or "no", opts.accessibility or "no"))
+  write(dir .. "/tool.conf", ("name=%s\nkind=%s\nversion=%s\npinned=%s\naccessibility=%s\n%s")
+    :format(name, opts.kind or "hammerspoon", opts.version or "2.0", opts.pinned or "no", opts.accessibility or "no",
+      opts.pin and ("pin=" .. opts.pin .. "\n") or ""))
   write(dir .. "/" .. id .. ".lua", opts.body or FAKE)
   if opts.icons then sh("mkdir -p '" .. dir .. "/icons' && cp " .. REPO .. "/tools/typing-nag/icons/*.png '" .. dir .. "/icons/'") end
 end
@@ -63,6 +64,7 @@ local function boot(o)
   local clock = sim and sim.clock
   hs, sim = stub.new({ configdir = CONFIGDIR, ax = o.ax })
   if store and not o.fresh then sim.settings = store; sim.clock = clock end
+  if o.app then o.app(sim) end  -- an app tool's app, answering the hub
   store = sim.settings
   LOG = {}
   if not quiet then print = say end
@@ -102,8 +104,9 @@ end
 -- ---------- 2. two tools: on, paused, off ----------
 do
   newHome()
-  mktool("alpha", "Alpha", { icons = true })
-  mktool("beta", "Beta", { pinned = "yes", icons = true })
+  mktool("alpha", "Alpha", { icons = true, pin = "Show in Menu Bar" })
+  mktool("beta", "Beta", { pinned = "yes", icons = true, pin = "Show in Menu Bar" })
+  mktool("gamma", "Gamma")
   boot()
   check("both tools started", logged("alpha:start") and logged("beta:start"))
   check("each reports it loaded", store["vibeToolkit.alpha.loaded"] == "ok" and store["vibeToolkit.beta.loaded"] == "ok")
@@ -114,9 +117,11 @@ do
   check("submenu: Pause and Turn Off",
     sim.find(items, "Alpha", "Pause for 1 Hour") and sim.find(items, "Alpha", "Turn Off"))
   check("submenu: the tool's own items", sim.find(items, "Alpha", "alpha option") ~= nil)
-  check("submenu: pin, settings, uninstall, version",
-    sim.find(items, "Alpha", "Show in Menu Bar") and sim.find(items, "Alpha", "Edit Settings…")
-    and sim.find(items, "Alpha", "Uninstall Alpha…") and sim.find(items, "Alpha", "Version 2.0"))
+  check("submenu: its own icon item (it has one), uninstall, version",
+    sim.find(items, "Alpha", "Show in Menu Bar") and sim.find(items, "Alpha", "Uninstall Alpha…") and sim.find(items, "Alpha", "Version 2.0"))
+  check("no generic Edit Settings… item", sim.find(items, "Alpha", "Edit Settings") == nil)
+  check("a tool with nothing to show in the menu bar has no item for it", sim.find(items, "Gamma", "Show in Menu Bar") == nil
+    and sim.find(items, "Gamma", "Uninstall Gamma…") ~= nil)
   check("Pause All offered, Resume All not", sim.find(items, "Pause All for 1 Hour") and not sim.find(items, "Resume All"))
   check("hub icon: no dot while everything's on", kinds(hubItem().icon) == "", kinds(hubItem().icon))
 
@@ -174,7 +179,7 @@ do
   check("hub icon greyed (no dot) when nothing runs", hubItem().icon._info().from:match("off%.png$") and kinds(hubItem().icon) == "")
   check("only Resume All offered", sim.find(menu(), "Resume All") and not sim.find(menu(), "Pause All"))
   sim.advance(3600 + 5)
-  check("they come back together, one message", sim.alerts[#sim.alerts] == "Alpha and Beta are back on.", sim.alerts[#sim.alerts])
+  check("they come back together, one message", sim.alerts[#sim.alerts] == "Alpha, Beta and Gamma are back on.", sim.alerts[#sim.alerts])
   click("Pause All for 1 Hour"); click("Resume All")
   check("Resume All starts them", row("Alpha").title == "Alpha" and row("Beta").title == "Beta")
   click("Beta", "Turn Off"); click("Pause All for 1 Hour"); click("Resume All")
@@ -217,7 +222,7 @@ do
   FAILSTATUS.gamma = true
   check("status() failing doesn't break the menu", sim.find(menu(), "Gamma", "Pause for 1 Hour") ~= nil)
   FAILSTATUS.gamma = nil
-  check("app tools aren't listed yet", row("Some App") == nil)
+  check("an app tool it can't control (no control= in tool.conf) isn't listed", row("Some App") == nil)
 end
 
 -- ---------- 3b. order, a stale pause, an empty module ----------
@@ -261,20 +266,7 @@ end
 do
   newHome(); mktool("alpha", "Alpha"); mktool("beta", "Beta")
   boot()
-  click("Alpha", "Edit Settings…")
   local cfgPath = ROOT .. "/config/alpha.lua"
-  local t = sim.tasks[#sim.tasks]
-  check("Edit Settings… opens the file in your default app for it", t.path == "/usr/bin/open" and #t.args == 1 and t.args[1] == cfgPath)
-  check("…creating it if it was missing", (read(cfgPath) or ""):find("return {", 1, true) ~= nil)
-  t.cb(1)
-  t = sim.tasks[#sim.tasks]
-  check("no default app: a code editor next (Zed, Cursor, VS Code)", t.args[1] == "-b" and t.args[2] == "dev.zed.Zed" and t.args[3] == cfgPath)
-  t.cb(1); sim.tasks[#sim.tasks].cb(1); t = sim.tasks[#sim.tasks]
-  check("…VS Code after Cursor", t.args[2] == "com.microsoft.VSCode")
-  t.cb(1); t = sim.tasks[#sim.tasks]
-  check("…and TextEdit last", t.args[1] == "-t")
-  local n = #sim.tasks; t.cb(0)
-  check("an editor that opened it ends the search", #sim.tasks == n)
 
   local w = sim.watchers[1]
   check("the settings folder is watched", w and w.on and w.path == ROOT .. "/config")
@@ -336,7 +328,7 @@ do
   boot(); sim.dialogAnswer = "Cancel"
   click("Only", "Uninstall Only…")
   check("uninstalling the last tool says the menu and Hammerspoon go too",
-    (sim.dialogInfo[1] or ""):find("It's the last tool, so Vibe Toolkit's menu goes too, and so does Hammerspoon", 1, true) ~= nil, sim.dialogInfo[1])
+    (sim.dialogInfo[1] or ""):find("It's the last tool that runs in Vibe Toolkit's menu, so the menu goes too, and so does Hammerspoon", 1, true) ~= nil, sim.dialogInfo[1])
   newHome(); mktool("one", "One"); mktool("two", "Two")
   boot(); sim.dialogAnswer = "Cancel"
   click("One", "Uninstall One…")
@@ -361,23 +353,139 @@ do
   check("real tools: both load", store["vibeToolkit.typing-nag.loaded"] == "ok" and store["vibeToolkit.language-fix.loaded"] == "ok",
     tostring(store["vibeToolkit.typing-nag.loaded"]) .. " / " .. tostring(store["vibeToolkit.language-fix.loaded"]))
   check("real tools: listed by name", items[1].title == "Language Fix" and items[2].title == "Typing Nag")
-  check("real tools: Typing Nag is pinned by default, Language Fix isn't",
-    #sim.live() == 2 and sim.live()[2].autosaveName == "vibe-toolkit.typing-nag")
-  check("real tools: Typing Nag's own items", sim.find(items, "Typing Nag", "Sound", "club-bonk") and sim.find(items, "Typing Nag", "Voice Escalation"))
+  check("real tools: nothing has its own icon by default: only the bag", #sim.live() == 1)
+  check("real tools: Typing Nag's own items", sim.find(items, "Typing Nag", "Sound", "club-bonk") and sim.find(items, "Typing Nag", "Voice Escalation")
+    and sim.find(items, "Typing Nag", "Nag After", "60 Characters").checked and sim.find(items, "Typing Nag", "Show Count in Menu Bar").checked == false)
   check("real tools: Language Fix's status", sim.find(items, "Language Fix", "Select text, then press ⌘'") ~= nil)
+  check("real tools: Language Fix's own setting", sim.find(items, "Language Fix", "Switch Keyboard Language Too").checked == true)
+  check("real tools: Language Fix has no menu bar icon item", sim.find(items, "Language Fix", "Menu Bar") == nil)
   check("real tools: Language Fix's shortcut is on", sim.hotkeys[1].on == true)
   check("real tools: each row has its tool's icon", items[1].image ~= nil and items[2].image ~= nil)
   sim.type(("x"):rep(60))
   check("real tools: Typing Nag nags", #sim.alerts == 1)
-  check("real tools: its count is on its icon", kinds(sim.live()[2].icon) == "text,image")
+  click("Typing Nag", "Show Count in Menu Bar")
+  check("real tools: Show Count in Menu Bar adds its icon, with the count", #sim.live() == 2 and kinds(sim.live()[2].icon) == "text,image")
   click("Typing Nag", "Pause for 1 Hour")
   sim.type(("x"):rep(100))
   check("real tools: paused Typing Nag is quiet", #sim.alerts == 1 and sim.taps[1].on == false)
   check("real tools: …and its icon is greyed without the count", kinds(sim.live()[2].icon) == "")
   click("Language Fix", "Turn Off")
   check("real tools: Language Fix off releases ⌘'", sim.hotkeys[1].on == false)
-  click("Typing Nag", "Show in Menu Bar")
-  check("real tools: nothing pinned → only the hub icon", #sim.live() == 1)
+  click("Language Fix", "Switch Keyboard Language Too")
+  check("real tools: Language Fix's setting is saved", store["languageFix.switchLayout"] == false
+    and sim.find(menu(), "Language Fix", "Switch Keyboard Language Too").checked == false)
+  click("Typing Nag", "Resume Now"); click("Typing Nag", "Nag After", "40 Characters")
+  sim.advance(5); sim.type(("x"):rep(40))
+  check("real tools: Nag After 40 nags at 40 characters", #sim.alerts == 2 and store["typingNag.threshold"] == 40)
+  click("Typing Nag", "Show Count in Menu Bar")
+  check("real tools: turned off again → only the bag", #sim.live() == 1)
+end
+
+-- ---------- 8. an app tool (like Telegram Mic Fix) in the bag ----------
+-- A fake app that answers the hub the way telegram-mic-fix 1.5 does.
+local APP
+local function fakeApp(o)
+  APP = { running = true, enabled = true, mic = true, lines = "Waiting for Telegram\nJOUNIVO USB: needs the fix in Telegram",
+    got = {}, hold = false, held = {} }
+  for k, v in pairs(o or {}) do APP[k] = v end
+  return function(sim)
+    sim.onPost = function(name, info)
+      if name ~= "local.fake-app.command" then return end
+      APP.got[#APP.got + 1] = info.action
+      if not APP.running then return end
+      if info.action == "on" then APP.enabled = true elseif info.action == "off" then APP.enabled = false end
+      local reply = { enabled = APP.enabled and "1" or "0", micAllowed = APP.mic and "1" or "0", lines = APP.lines, version = "1.5" }
+      if APP.hold then APP.held[#APP.held + 1] = reply else sim.deliver("local.fake-app.state", reply) end
+    end
+  end
+end
+local function appSays(o)  -- the app posts its state by itself (e.g. you used its own menu)
+  local r = { enabled = APP.enabled and "1" or "0", micAllowed = APP.mic and "1" or "0", lines = APP.lines, version = "1.5" }
+  for k, v in pairs(o or {}) do r[k] = v end
+  sim.deliver("local.fake-app.state", r)
+end
+local function got(action) for _, a in ipairs(APP.got) do if a == action then return true end end return false end
+local function mkapp()
+  local dir = ROOT .. "/tools/fake-app"
+  sh("mkdir -p '" .. dir .. "/icons' && cp " .. REPO .. "/tools/typing-nag/icons/*.png '" .. dir .. "/icons/'")
+  write(dir .. "/tool.conf", "name=Fake App\nkind=app\nversion=1.4\ncontrol=local.fake-app\n")
+end
+do
+  newHome(); mktool("alpha", "Alpha"); mkapp()
+  boot({ app = fakeApp({ running = false }) })
+  check("app: asks the app what it's doing at load", got("status"))
+  check("app: an app that doesn't answer isn't listed", row("Fake App") == nil and #sim.live() == 1)
+  sim.advance(4)
+  check("app: the heartbeat doesn't claim it", sim.lastPosted("local.vibe-toolkit.hub").info.showing == "")
+
+  boot({ app = fakeApp() })
+  local r = row("Fake App")
+  check("app: once it answers, it has a row with its icon", r ~= nil and r.title == "Fake App" and r.image ~= nil)
+  check("app: told at once that the hub shows it", sim.lastPosted("local.vibe-toolkit.hub").info.showing == "fake-app")
+  check("app: its status lines", sim.find(menu(), "Fake App", "Waiting for Telegram") and sim.find(menu(), "Fake App", "JOUNIVO USB: needs the fix in Telegram"))
+  check("app: its version comes from the app", sim.find(menu(), "Fake App", "Version 1.5") ~= nil)
+  check("app: Pause, Turn Off, Show Log, Uninstall; nothing else",
+    sim.find(menu(), "Fake App", "Pause for 1 Hour") and sim.find(menu(), "Fake App", "Turn Off") and sim.find(menu(), "Fake App", "Show Log")
+    and sim.find(menu(), "Fake App", "Uninstall Fake App…") and not sim.find(menu(), "Fake App", "Menu Bar")
+    and not sim.find(menu(), "Fake App", "Allow Microphone"))
+  check("app: nothing sent at load beyond asking", #APP.got == 1)
+  local n = #sim.posted
+  sim.advance(20)
+  check("app: a heartbeat every 20 s", #sim.posted > n and sim.lastPosted("local.vibe-toolkit.hub").info.showing == "fake-app")
+
+  click("Fake App", "Show Log")
+  check("app: Show Log asks the app", APP.got[#APP.got] == "showLog")
+  click("Fake App", "Pause for 1 Hour")
+  check("app: Pause turns the app off", APP.enabled == false and row("Fake App").title:find("^Fake App · Paused until") ~= nil)
+  sim.advance(3600 + 5)
+  check("app: after an hour it's turned back on", APP.enabled == true and row("Fake App").title == "Fake App")
+  click("Fake App", "Turn Off")
+  check("app: Turn Off", APP.enabled == false and row("Fake App").title == "Fake App · Off")
+  click("Fake App", "Turn On")
+  check("app: Turn On", APP.enabled == true and row("Fake App").title == "Fake App")
+
+  APP.enabled = false; appSays()
+  check("app: turned off in the app itself → Off in the bag", row("Fake App").title == "Fake App · Off")
+  click("Fake App", "Turn On"); click("Fake App", "Pause for 1 Hour")
+  APP.enabled = true; appSays()
+  check("app: turned on in the app itself ends a pause", row("Fake App").title == "Fake App" and store["vibeToolkit.fake-app.pausedUntil"] == nil)
+
+  APP.enabled = false; appSays()
+  APP.got = {}
+  boot({ app = fakeApp({ enabled = false }) })
+  check("app: a reload never overrides what the app is set to", not got("on") and row("Fake App").title == "Fake App · Off")
+
+  APP.enabled = true; appSays()
+  APP.hold = true
+  click("Fake App", "Pause for 1 Hour")
+  appSays({ enabled = "1" })  -- sent before the app got "off"
+  check("app: an answer from before our command doesn't undo it", row("Fake App").title:find("Paused until") ~= nil)
+  sim.deliver("local.fake-app.state", APP.held[#APP.held])
+  check("app: …and the real answer keeps it paused", row("Fake App").title:find("Paused until") ~= nil and APP.enabled == false)
+  APP.hold = false
+  click("Fake App", "Resume Now")
+
+  APP.mic = false; appSays()
+  check("app: no microphone access → it offers to fix that", sim.find(menu(), "Fake App", "Allow Microphone Access…") ~= nil)
+  click("Fake App", "Allow Microphone Access…")
+  check("app: …by asking the app", APP.got[#APP.got] == "allowMic")
+  APP.mic = true; appSays()
+
+  click("Pause All for 1 Hour")
+  check("app: Pause All includes it", APP.enabled == false)
+  click("Resume All")
+  check("app: Resume All too", APP.enabled == true)
+
+  sim.dialogAnswer = "Cancel"
+  click("Fake App", "Uninstall Fake App…")
+  check("app: uninstalling it leaves the rest", sim.dialogInfo[#sim.dialogInfo] == "Removes it and everything it added to this Mac. The other tools stay.")
+  click("Alpha", "Uninstall Alpha…")
+  check("app: uninstalling the last Hammerspoon tool says the app gets its own icon back",
+    (sim.dialogInfo[#sim.dialogInfo] or ""):find("so the menu goes too. Fake App goes back to its own menu bar icon.", 1, true) ~= nil, sim.dialogInfo[#sim.dialogInfo])
+  sim.dialogAnswer = "Uninstall"
+  click("Fake App", "Uninstall Fake App…")
+  check("app: Uninstall runs vibe-toolkit for it", (terminalCommand() or ""):find("' uninstall fake-app", 1, true) ~= nil)
+  check("app: it doesn't count for Accessibility", menu()[1].title ~= "Allow Hammerspoon in Accessibility Settings…")
 end
 
 say(("hub: %d passed, %d failed"):format(pass, fail))

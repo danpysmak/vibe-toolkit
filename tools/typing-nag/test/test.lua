@@ -179,6 +179,24 @@ do
   check("threshold and repeatEvery from your settings", #sim.alerts == 2)
 end
 
+-- ---------- 6b. Nag After (the threshold, from the menu) ----------
+do
+  local M = load()
+  local nag = sim.find(M.menu(), "Nag After")
+  check("Nag After lists 40, 60, 80, 120; 60 ticked", nag and #nag.menu == 4 and sim.find(nag.menu, "60 Characters").checked == true)
+  sim.find(M.menu(), "Nag After", "40 Characters").fn()
+  sim.type(chars(39))
+  check("40: no nag at 39", #sim.alerts == 0)
+  sim.type("x")
+  check("40: a nag at 40", #sim.alerts == 1 and store["typingNag.threshold"] == 40)
+  M = load({ keep = true, config = { threshold = 70 } })
+  check("the menu's choice survives a reload and wins over the settings file", sim.find(M.menu(), "Nag After", "40 Characters").checked == true)
+  store["typingNag.threshold"] = nil
+  M = load({ keep = true, config = { threshold = 70 } })
+  check("a value from the settings file is listed and ticked", sim.find(M.menu(), "Nag After", "70 Characters").checked == true
+    and #sim.find(M.menu(), "Nag After").menu == 5)
+end
+
 -- ---------- 7. moving in from typing nag 1.1–1.4 ----------
 do
   load()
