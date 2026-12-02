@@ -35,13 +35,15 @@ These rules come from the build chats in `docs/history/`. Breaking them caused r
 - **Report honestly.** Say what was tested where (Linux simulator vs. the real Mac) and what
   wasn't tested.
 
-## The owner's Macs (as of 2026-11; installed state checked 2026-12-01)
+## The owner's Macs (as of 2026-11; installed state checked 2026-12-02)
 
 The owner has **two Macs**, and Vibe Toolkit must work the same on both (and on a friend's):
 - **The Conductor Mac** (the one `RunLocalCommand` reaches): Apple Silicon, macOS 26 (26.7.3),
-  Homebrew at `/opt/homebrew`, Hammerspoon 1.1.1 (a brew cask, installed by typing-nag). On
-  2026-12-01 it had only typing nag **1.1** (voice escalation off, settings all defaults), no
-  layout-fix (now Language Fix), no telegram-mic-fix, no clone at `~/vibe-toolkit`.
+  Homebrew at `/opt/homebrew`, Xcode (so it can build Telegram Mic Fix), Hammerspoon 1.1.1 (a
+  brew cask, installed by typing-nag, so Vibe Toolkit owns it). Since 2026-12-02 it runs **Vibe
+  Toolkit 1.1** from a clone at `~/vibe-toolkit` (on `main`): Typing Nag 1.6, Language Fix 1.2,
+  Telegram Mic Fix 1.5, all in the bag; Accessibility and microphone access granted. (Before:
+  only typing nag 1.1.)
 - **The other Mac** (not reachable from here): the latest pre-toolkit versions (typing-nag 1.4,
   layout-fix 1.0, telegram-mic-fix 1.4); the build chats in `docs/history/` happened on it. The
   owner installs there by running the Install line from `README.md` themselves.

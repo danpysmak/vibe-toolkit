@@ -3,19 +3,17 @@
 Open bugs, follow-ups and ideas. Each item says where it came from. Per CLAUDE.md, propose a
 fix and get an OK before building it or installing it on the Mac.
 
-## Next: finish Vibe Toolkit (plan agreed 2026-12-01)
+## Next
 
-Vibe Toolkit 1.0 (PR #1) is installed on the Conductor Mac. 1.1 puts everything in the bag (PR #2).
-Still to do:
-
-- [ ] **Get 1.1 onto the Conductor Mac** (ask first): `vibe-toolkit update` after PR #2 is merged.
-  Then check by eye: only the bag in the menu bar; Telegram Mic Fix's row (status, Pause, Turn
-  Off, Show Log); its tuning fork gone, and back within a minute if Hammerspoon is quit; macOS
-  asks again for Telegram Mic Fix's microphone access (its binary changed).
-- [ ] **Accessibility on the Conductor Mac:** on 2026-12-02 Hammerspoon there didn't have it, so
-  Typing Nag and Language Fix can't work until it's turned on (the bag's first item opens the page).
-- [ ] **Install on the other Mac** (the owner runs the Install line): moves typing-nag 1.4,
-  layout-fix 1.0 (as Language Fix) and telegram-mic-fix 1.4 in.
+- [ ] **Install on the other Mac** (the owner runs the Install line from `README.md`): moves
+  typing-nag 1.4, layout-fix 1.0 (as Language Fix) and telegram-mic-fix 1.4 in. The Conductor Mac
+  has run Vibe Toolkit 1.1 since 2026-12-02.
+- [ ] **Quieter Telegram Mic Fix builds:** `vibe-toolkit update` shows every compiler warning
+  while it builds Telegram Mic Fix (BlackHole's and Swift's, all harmless). Show them only if the
+  build fails.
+- [ ] **Telegram Mic Fix's installer still says "tuning fork icon in the menu bar"** at the end; it
+  should point to the Vibe Toolkit menu. Fix with its next version (a version bump rebuilds the
+  app, and macOS then asks for microphone access again).
 
 ## Open bugs
 
