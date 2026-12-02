@@ -1,0 +1,13 @@
+# Changelog
+
+Vibe Toolkit itself: the hub (its menu bar icon) and the `vibe-toolkit` command. Each tool has its
+own `CHANGELOG.md` in `tools/<tool>/`. To ship a new version, add a section at the top: the first
+`## ` heading is the version, and its bullets are what the installer prints as "What's new".
+
+## 1.0 — 2026-12-01
+- One menu bar icon for all your tools. Each tool has its own row: Pause for 1 Hour, Turn Off, its own options, Show in Menu Bar, Edit Settings… and Uninstall.
+- With nothing pinned, the Vibe Toolkit icon is the only one in your menu bar. A dot on it means a tool is paused, off or didn't load; greyed out means none is running.
+- One command installs, updates and removes everything: `vibe-toolkit install --all`, `vibe-toolkit update`, `vibe-toolkit uninstall <tool>`. On its own, `vibe-toolkit` shows what's installed and whether each tool is on.
+- Saving a tool's settings file applies it right away.
+- If Vibe Toolkit installed Hammerspoon, Hammerspoon's own icon is hidden. Its Reload and Console are in the Vibe Toolkit menu.
+- A tool that fails to load says so in its row; the other tools keep working.

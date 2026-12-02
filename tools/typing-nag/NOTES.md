@@ -1,0 +1,79 @@
+# typing-nag: maintainer notes
+
+What the code doesn't tell you. User-facing docs are in `README.md`, and the full build chats are
+in `../../docs/history/01-*` and `02-*`, plus the icon part of `04-*`. How Vibe Toolkit loads and
+controls it is in `../../hub/NOTES.md`.
+
+## Why it exists
+
+The owner kept forgetting to dictate (Wispr Flow, Fn) and hand-typed long messages instead. They
+wanted "reinforcement learning on myself": an always-on nudge when typing a long sentence, but
+never for short things like a few words, search queries or shortcuts.
+
+## How it works
+
+- A Hammerspoon `eventtap` on keyDown counts printable characters in the current **burst**. A
+  burst ends after 4 s idle, on Enter/Tab/Esc, or on any ⌘/Ctrl shortcut. Backspace and arrows
+  don't count.
+- Synthetic keystrokes are ignored (`eventSourceUnixProcessID ~= 0`), so text inserted by
+  dictation tools or text expanders never triggers it. If real typing ever stops triggering,
+  `ignoreSynthetic = false` is the escape hatch.
+- It nags at 60 characters, then every 40 more. Within one burst the messages escalate, and from
+  the 2nd nag a voice speaks through `/usr/bin/say` (Zarvox).
+- State (sound choice, voice on/off, today's count) is kept in `hs.settings` under
+  `typingNag.*`. Your own overrides come from the hub (`ctx.config`, from
+  `~/.hammerspoon/vibe-toolkit/config/typing-nag.lua`).
+- **Since 1.5 it's a Vibe Toolkit tool** (`start`/`stop`/`status`/`badge`/`menu`). The hub owns
+  the menu bar icon (it draws `badge()`, today's count, into the icon), Pause/Turn Off, settings
+  loading and reloads. A pause left running by 1.1–1.4 (`typingNag.pausedUntil`) is handed to the
+  hub on first load. `vibe-toolkit` copies `typing-nag.lua`, `icons/` and `sounds/` as they are:
+  the old generated `install.sh` with base64 tarballs is gone.
+
+## Decisions and their reasons
+
+- **Homebrew is required.** A Homebrew-free install was built once and removed at the owner's
+  request ("everyone has homebrew").
+- **The sounds are synthesized in code** (`make_sounds.py`: numpy + lameenc), so there are no
+  samples and no licensing questions. Default: `club-bonk`. `club-bonk-double` was added as an
+  option on request; the original wasn't changed.
+- **Voice through `say`, not `hs.speech`:** on macOS 26, `hs.speech` can't see novelty voices
+  like Zarvox. Version 1.0 crashed on `hs.speech.new(nil)`. If the voice is missing, it falls back
+  to the default voice.
+- **Pause lasts 1 hour, then resumes by itself** (1.1). The owner didn't want an indefinite
+  pause they'd forget about. The deadline is wall-clock time, so it survives sleep and reloads.
+  Since 1.5 the hub does this for every tool, and there's also Turn Off (the owner agreed to it
+  on 2026-12-01; the hub icon's dot is the reminder that something is off). The `pauseFor`
+  setting went away with it.
+- **The daily count resets at local midnight** (1.1). Before, it only reset on the first nag of
+  the new day. A 5 s tick and every menu open check the date.
+- **Icon:** the `music.mic` SF Symbol (handheld mic), rendered to cropped 4× PNGs
+  (`icons/on.png`, `icons/off.png`) by `../../lib/make_icons.swift`, because Hammerspoon can't
+  load symbols by name. It was chosen so it
+  doesn't look like the other mic icons in the menu bar (macOS's own, Wispr's, and formerly
+  telegram-mic-fix's). Paused = greyed out (alpha 0.35). Before that it was an emoji 🎙, then
+  the stock mic / mic.slash.
+- **The count is drawn into the icon image** (1.4; the hub's `compose()` since 1.5). As a
+  separate title, macOS packed it tight against the icon and left a wide gap after it. If drawing
+  fails, it falls back to a title.
+- **It's pinned by default** (`pinned=yes` in `tool.conf`): its own icon with the count stays in
+  the menu bar next to the Vibe Toolkit icon, as before. Unpinned, the count is in its menu.
+
+## Testing status
+
+- `lua tools/typing-nag/test/test.lua` (55 checks, on the strict stub): bursts and what ends
+  them, escalation, voice and its fallback, sounds, ignored apps and synthetic keys, start/stop,
+  the tick restarting a disabled key watcher, midnight, the count across reloads, settings, and
+  moving in a 1.1–1.4 pause. Installing, moving in and uninstalling are in `test/install-test.sh`.
+  The original 1.1 simulator (19 checks) was never saved.
+- Real-Mac confirmation: `vibe-toolkit` shows "on" once the hub reports
+  `vibeToolkit.typing-nag.loaded = ok`.
+- **1.5 hasn't run on the real Mac yet** (the owner's Mac has 1.1).
+
+## Ideas proposed but not built (2026-10)
+
+1. A reward for dictating: a coin sound and a streak when the dictation key is pressed. This
+   probably helps the habit most.
+2. Per-app thresholds, e.g. strict in Slack/Conductor/email and relaxed in editors.
+3. Nag, then start dictation with one key.
+4. A weekly trend of nags per day in the menu.
+5. A "gym mode" first week: lower threshold and louder voice, eased off as nags drop.

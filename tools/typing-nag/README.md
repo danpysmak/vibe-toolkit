@@ -1,0 +1,78 @@
+# Typing Nag
+
+A Vibe Toolkit tool that **bonks you when you hand-type a long sentence**: a nudge to use voice
+dictation instead. Short stuff (a few words, shortcuts, search queries) never triggers it.
+
+- 60 characters in one go → a sound + an on-screen nudge
+- keep going → it escalates ("🪨 Stone-age input detected"), and a robot voice joins in
+- 11 synthesized sounds to pick from (club bonk, sad trombone, red alert, chimp pant-hoot, …)
+- open `preview/index.html` to hear them all before installing
+
+## Install
+
+Part of Vibe Toolkit (see the [main README](../../README.md)):
+```bash
+vibe-toolkit install typing-nag
+```
+If you had typing nag 1.0–1.4 from its own installer, this moves it in: your sound, voice
+setting, today's count and your settings file are kept.
+
+## Use
+
+Its handheld microphone icon in the menu bar shows today's count. Click it, or go through the
+Vibe Toolkit icon → Typing Nag:
+
+| Item | What it does |
+|---|---|
+| *N nags today* | today's count; starts over at midnight |
+| Pause for 1 Hour | quiet for an hour, then back on by itself (also across restarts) |
+| Turn Off | quiet until you choose Turn On |
+| Sound ▸ | pick a sound (plays on select), Random from the Pack, or any macOS sound |
+| Voice Escalation | robot voice from the 2nd nag in one burst; uncheck to silence |
+| Show in Menu Bar | its own icon with the count; turn it off to keep just the Vibe Toolkit icon |
+| Edit Settings… | your settings file (below) |
+| Uninstall Typing Nag… | removes it and its settings, and checks that they're gone |
+
+## Settings
+
+Menu → **Edit Settings…** opens `~/.hammerspoon/vibe-toolkit/config/typing-nag.lua`. Saving it
+applies it right away, and updates never touch it. It overrides any option from the `cfg` block at
+the top of `typing-nag.lua`: threshold (60 chars), repeat interval, idle reset (4 s), voice
+(`Zarvox`, `Bad News`, `Whisper`, …), the on-screen messages and voice lines, and apps to ignore
+(e.g. your terminal or code editor):
+```lua
+return {
+  threshold  = 80,
+  ignoreApps = { "com.apple.Terminal", "com.microsoft.VSCode" },
+}
+```
+
+## Privacy
+
+It watches key-down events locally to **count** characters in the current burst. It never
+records which keys you press, writes nothing but today's count and your settings, and makes no
+network connections. Password fields are invisible to it (macOS secure input). The whole thing is
+about 250 lines of readable Lua in `typing-nag.lua`.
+
+## How it counts
+
+A "burst" is printable characters typed without a 4-second pause. Enter, Tab, Esc, and any
+⌘/Ctrl shortcut end the burst; Backspace and arrow keys don't count. Text inserted by dictation
+or other apps (synthetic keystrokes) is ignored.
+
+## Troubleshooting
+
+- **The menu says to allow Accessibility:** System Settings → Privacy & Security →
+  Accessibility → turn on Hammerspoon. Vibe Toolkit reloads by itself once it's on.
+- **It never bonks:** set `ignoreSynthetic = false` in your settings.
+- **Anything else:** Vibe Toolkit icon → Vibe Toolkit → Hammerspoon Console shows errors.
+
+## Source
+
+`typing-nag.lua` is the tool. `make_sounds.py` synthesizes the sounds from scratch (numpy +
+lameenc, no samples) into `sounds/`. The icons in `icons/` come from the `music.mic` SF Symbol:
+`swift ../../lib/make_icons.swift music.mic icons` on a Mac. Tests: `lua test/test.lua` from the
+repo root (`lua tools/typing-nag/test/test.lua`).
+
+**Releasing a new version:** add a `## <version> — <date>` section at the top of
+`CHANGELOG.md`. Its bullet points are what `vibe-toolkit update` prints as "What's new".

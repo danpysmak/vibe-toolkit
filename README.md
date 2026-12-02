@@ -1,101 +1,155 @@
-# vibe-toolkit
+# Vibe Toolkit
 
-Small personal tools that fix everyday annoyances on my Mac. Each tool sits in its own folder,
-installs with one script, updates in place when you run that script again, and can be fully
-removed with one command.
+Small personal tools that fix everyday annoyances on my Mac, kept as one package. One command
+installs, updates and removes them, and one menu bar icon lets you pause, turn off, set up or
+remove each tool on its own.
+
+| | On any Mac (Terminal) |
+|---|---|
+| **Install** (once) | `git clone https://github.com/danpysmak/vibe-toolkit.git ~/vibe-toolkit && ~/vibe-toolkit/vibe-toolkit install` |
+| **Update** (fixes, new versions, new tools) | `vibe-toolkit update`, or Vibe Toolkit menu bar icon → Vibe Toolkit → Update… |
+| **See what's installed** | `vibe-toolkit` |
+| **Remove everything** | `vibe-toolkit uninstall --all`, or the menu → Vibe Toolkit → Uninstall Vibe Toolkit… |
+
+A Mac that has these tools from before Vibe Toolkit (their own installers) needs only the Install
+line: it moves them in, keeping your settings.
 
 ## The tools
 
-| Tool | What it fixes | How it works | Menu bar | Version |
-|---|---|---|---|---|
-| [**typing-nag**](typing-nag/) | I hand-type long sentences instead of dictating | Plays a sound (a club bonk by default) once you hand-type 60+ characters in one go. Short text never triggers it. | Handheld mic + today's count | 1.4 |
-| [**layout-fix**](layout-fix/) | Text typed in the wrong keyboard layout (`ghbdtn` instead of `привет`) | Select the text and press **⌘'**. It's retyped in the other layout (English ⇄ Russian), and the keyboard layout switches too. | — | 1.0 |
-| [**telegram-mic-fix**](telegram-mic-fix/) | Telegram voice messages recorded with the JOUNIVO USB mic sound like Donald Duck | While Telegram is the active app, it routes the mic through a virtual 48 kHz mic. Nothing changes in any other app. | Tuning fork | 1.4 |
+| Tool | What it fixes | How it works | Version |
+|---|---|---|---|
+| [**Typing Nag**](tools/typing-nag/) | I hand-type long sentences instead of dictating | Plays a sound (a club bonk by default) once you hand-type 60+ characters in one go. Short text never triggers it. Its own menu bar icon shows today's count. | 1.5 |
+| [**Language Fix**](tools/language-fix/) | Text typed with the keyboard set to the wrong language (`ghbdtn` instead of `привет`) | Select the text and press **⌘'**. It's retyped in the other language (English ⇄ Russian), and the keyboard switches to it too. | 1.1 |
+| [**Telegram Mic Fix**](tools/telegram-mic-fix/) | Telegram voice messages recorded with the JOUNIVO USB mic sound like Donald Duck | While Telegram is the active app, it routes the mic through a virtual 48 kHz mic. Nothing changes in any other app. | 1.4 |
 
 | Tool | Runs as | Needs |
 |---|---|---|
-| typing-nag | a [Hammerspoon](https://www.hammerspoon.org) module | Homebrew (it installs Hammerspoon if missing) + Accessibility permission |
-| layout-fix | a Hammerspoon module (in the same Hammerspoon as typing-nag) | same as typing-nag |
-| telegram-mic-fix | a native menu bar app + an audio driver (patched [BlackHole](https://github.com/ExistentialAudio/BlackHole)) | macOS 15+, Xcode Command Line Tools to build, admin password once, microphone permission |
+| Typing Nag, Language Fix | a tool inside the Vibe Toolkit hub, in [Hammerspoon](https://www.hammerspoon.org) | Homebrew (Hammerspoon is installed if missing) + Accessibility permission for Hammerspoon |
+| Telegram Mic Fix | its own menu bar app + an audio driver (patched [BlackHole](https://github.com/ExistentialAudio/BlackHole)); not in the hub's menu yet | macOS 15+, Xcode Command Line Tools to build, your password once, microphone permission |
 
-Each tool's own README explains its menu, settings and troubleshooting. Its `NOTES.md` covers
-why it's built the way it is, what was tried and rejected, and known issues.
+Each tool's own README explains what it does and its settings. Its `NOTES.md` covers why it's
+built the way it is, what was tried and rejected, and known issues.
 
-## Install, update, remove
-
-Clone the repo on the Mac once:
+## Install
 
 ```bash
-git clone https://github.com/danpysmak/vibe-toolkit.git ~/vibe-toolkit && cd ~/vibe-toolkit
+git clone https://github.com/danpysmak/vibe-toolkit.git ~/vibe-toolkit && ~/vibe-toolkit/vibe-toolkit install
 ```
 
-| Tool | Install or update | Remove |
+It asks which tools you want (or use `install --all`). After that, everything is in the Vibe
+Toolkit menu bar icon, and `vibe-toolkit` works from any Terminal window. Hammerspoon is only
+installed if a tool needs it (Telegram Mic Fix on its own doesn't).
+
+The first time, macOS asks to let Hammerspoon see the keyboard: System Settings → Privacy &
+Security → Accessibility → turn on Hammerspoon. The Vibe Toolkit menu has a shortcut to that page
+until it's done.
+
+## The menu bar
+
+```
+ [bag] [mic 3]                          ← the Vibe Toolkit icon (a duffle bag), plus any tool you pin
+
+ ┌───────────────────────────────────────┐
+ │ [cursor] Language Fix · Off            ▸ │  ← a row says its state only when it isn't on
+ │ [mic]   Typing Nag                  ▸ │
+ ├───────────────────────────────────────┤
+ │ Pause All for 1 Hour                  │
+ │ Vibe Toolkit                        ▸ │  ← Update…, Status…, Reload, Hammerspoon Console,
+ └───────────────────────────────────────┘     Uninstall Vibe Toolkit…, Version
+```
+
+Every tool's menu has the same layout:
+
+```
+ Typing Nag ▸
+   3 nags today                    ← what it's doing
+   Pause for 1 Hour                ← comes back on by itself
+   Turn Off                        ← until you turn it on
+   Sound ▸, Voice Escalation       ← the tool's own options
+   Show in Menu Bar                ← its own icon too (Typing Nag: on by default)
+   Edit Settings…                  ← saving the file applies it
+   Uninstall Typing Nag…
+   Version 1.5
+```
+
+- **Pinning is optional.** With nothing pinned, the Vibe Toolkit icon is the only one.
+- A **dot** on the Vibe Toolkit icon means a tool is paused, off or didn't load. **Greyed out**
+  means no tool is running.
+- A tool that fails to load says so in its row, with the reason. The other tools keep working.
+- If Vibe Toolkit installed Hammerspoon, Hammerspoon's own icon is hidden. Its Reload and Console
+  are under Vibe Toolkit ▸.
+
+## The `vibe-toolkit` command
+
+| Command | What it does |
+|---|---|
+| `vibe-toolkit` | What's installed: each tool's installed and available version, and whether it's on, paused or off |
+| `vibe-toolkit install [tool…]` | Install or update tools. No names: asks for each. `--all`: everything |
+| `vibe-toolkit update` | Gets the latest (`git pull`), updates only what changed with "What's new" for each tool, and offers tools added since you last updated (each one once) |
+| `vibe-toolkit uninstall <tool…>` | Remove tools, then check that every item is gone. `--all`: everything, including the hub (and Hammerspoon, if Vibe Toolkit installed it) |
+| `vibe-toolkit share` | One zip with every tool, in `share/`, for sending to someone |
+
+- **Updating** keeps your settings: each tool's settings file in
+  `~/.hammerspoon/vibe-toolkit/config/`, and everything you chose in the menus.
+- **How a fix or a new tool reaches your Mac:** you ask Claude for it; it's built and tested, then
+  merged into `main` on GitHub. Then run `vibe-toolkit update` on each Mac (or menu → Update…).
+- **Sharing:** the other person unzips it and runs `bash vibe-toolkit/vibe-toolkit install`, which
+  asks which tools they want. Telegram Mic Fix is included already built, if the zip was made on a Mac.
+- **Tools from before Vibe Toolkit** (typing nag 1.0–1.4, and layout fix 1.0, now Language Fix, from their own
+  installers) move in automatically on the first install: settings kept, old files to the Trash.
+
+## Everything Vibe Toolkit puts on the Mac
+
+Nothing is installed anywhere else, and `vibe-toolkit uninstall --all` removes all of it, then
+checks.
+
+| What | Files | Other |
 |---|---|---|
-| typing-nag | `bash typing-nag/build.sh && bash typing-nag/install.sh` | mic icon → **Uninstall…**, or `bash ~/.hammerspoon/typing-nag-uninstall.sh` |
-| layout-fix | `bash layout-fix/build.sh && bash layout-fix/install.sh` | `bash ~/.hammerspoon/layout-fix-uninstall.sh` |
-| telegram-mic-fix | `bash telegram-mic-fix/package.sh && bash telegram-mic-fix/share/telegram-mic-fix/install.sh` | tuning fork → **Uninstall Telegram Mic Fix…**, or `bash telegram-mic-fix/uninstall.sh` |
-
-- **To update,** run `git pull` and then the same install command. Each installer detects the
-  installed version and prints `Updating X 1.3 → 1.4…` plus what's new. Your settings are kept.
-- `build.sh` / `package.sh` produce `install.sh` (and for telegram-mic-fix, the app and driver)
-  from the sources. Those outputs are gitignored, so a fresh clone always needs the build step.
-- typing-nag and layout-fix share one Hammerspoon. Whichever of them installed it, Hammerspoon
-  is only removed when the last of the two is uninstalled.
-
-### Sharing a tool with someone
-
-`bash <tool>/package.sh` builds a zip in `<tool>/share/` (telegram-mic-fix also copies it to
-`~/Desktop`). Send the zip; the other person unzips it and runs `bash install.sh`. The tool
-READMEs are written for that person, which is why they describe a `src/` folder: the zip puts
-the sources there.
-
-> **Known issue:** telegram-mic-fix zips that arrive over AirDrop, a browser or a messenger fail
-> with "Operation not permitted" after the password prompt. See [BACKLOG.md](BACKLOG.md).
-> Workaround: `xattr -dr com.apple.quarantine telegram-mic-fix` before running `install.sh`.
-
-## Everything these tools put on the Mac
-
-Nothing is installed anywhere else, and every uninstaller removes all of it.
-
-| Tool | Files | Other |
-|---|---|---|
-| typing-nag | `~/.hammerspoon/typing-nag.lua`, `typing-nag-config.lua` (yours), `typing-nag-sounds/`, `typing-nag-icons/`, `typing-nag-uninstall.sh`; lines tagged `-- typing-nag` in `~/.hammerspoon/init.lua` | `typingNag.*` keys in Hammerspoon's preferences |
-| layout-fix | `~/.hammerspoon/layout-fix.lua`, `layout-fix-config.lua` (yours), `layout-fix-uninstall.sh`; lines tagged `-- layout-fix` in `init.lua` | `layoutFix.loadedAt` in Hammerspoon's preferences |
-| shared | `/Applications/Hammerspoon.app` + a `.<tool>-installed-hammerspoon` marker, but only if one of the tools installed Hammerspoon | Accessibility permission for Hammerspoon |
-| telegram-mic-fix | `~/Applications/Telegram Mic Fix.app`, `~/Library/LaunchAgents/local.telegram-mic-fix.plist`, `/Library/Audio/Plug-Ins/HAL/TelegramMicFix.driver`, `~/Library/Preferences/local.telegram-mic-fix.plist`, `~/Library/Logs/Telegram Mic Fix.log` | Microphone permission |
+| Vibe Toolkit | `~/.hammerspoon/vibe-toolkit/`: `hub.lua`, `icons/`, the `vibe-toolkit` command, `source` (where it was installed from), `known` (tools you've been offered), `tools/` (one folder per tool), `config/` (your settings); lines tagged `-- vibe-toolkit` in `~/.hammerspoon/init.lua`; a link `vibe-toolkit` in Homebrew's `bin` folder (`/opt/homebrew/bin`) | `vibeToolkit.*` keys in Hammerspoon's settings |
+| Hammerspoon | `/Applications/Hammerspoon.app` + a `.vibe-toolkit-installed-hammerspoon` marker, but only if Vibe Toolkit installed it | Accessibility permission; Hammerspoon's menu bar icon hidden (only if Vibe Toolkit installed it) |
+| Typing Nag | `tools/typing-nag/` and `config/typing-nag.lua` in the folder above | `typingNag.*` keys in Hammerspoon's settings |
+| Language Fix | `tools/language-fix/` and `config/language-fix.lua` | `languageFix.*` keys (none so far) |
+| Telegram Mic Fix | `~/Applications/Telegram Mic Fix.app`, `~/Library/LaunchAgents/local.telegram-mic-fix.plist`, `/Library/Audio/Plug-Ins/HAL/TelegramMicFix.driver`, `~/Library/Preferences/local.telegram-mic-fix.plist`, `~/Library/Logs/Telegram Mic Fix.log`; `tools/telegram-mic-fix/tool.conf` in the folder above | Microphone permission |
 
 ## Rules every tool follows
 
-1. **It only does its own job.** A tool never changes how the rest of the Mac behaves, even
-   when that looks like a helpful extra.
-2. **It's always visible and easy to switch off.** Each tool has a menu bar icon or a documented
-   one-line uninstall, and the uninstall removes everything it added. Nothing is left running
-   unnoticed.
-3. **One script installs, updates and reinstalls.** `install.sh` detects what's there and keeps
-   the user's settings. Your own settings live in a separate file that updates never overwrite.
+1. **It only does its own job.** A tool never changes how the rest of the Mac behaves, even when
+   that looks like a helpful extra.
+2. **It's always visible and easy to switch off.** Every tool has a row in the Vibe Toolkit menu
+   (or, for now, Telegram Mic Fix's own icon) with Pause, Turn Off and Uninstall, and the uninstall
+   removes everything it added. Nothing is left running unnoticed.
+3. **One command installs, updates and reinstalls.** Your settings live in files that updates
+   never overwrite.
 4. **The version comes from `CHANGELOG.md`.** The first `## x.y — date` heading is the version.
    Its bullet points are what the installer prints as "What's new".
 5. **Menu bar icons are monochrome SF Symbols-style template images.** Each tool's icon looks
-   different from the others, takes the same space as other apps' icons, and is greyed out
-   while the tool is off or paused.
+   different from the others, and is greyed out while the tool is off or paused.
 
 ## Repo layout
 
 ```
-README.md            this overview
+vibe-toolkit         the command: install, update, uninstall, status, share, new
+CHANGELOG.md         Vibe Toolkit's own version (the hub and the command)
+hub/                 the hub: hub.lua (menu bar icon, menus, on/off), icons/, tests
+tools/<tool>/        one folder per tool: tool.conf, the tool, README, CHANGELOG, NOTES, tests
+lib/make_icons.swift draws icons from SF Symbols (on a Mac)
+templates/           the starting point for a new tool (copied when one is built)
+test/                the strict fake Hammerspoon, the installer test, run-all.sh
 CLAUDE.md            how to work on this repo (for AI agents and for me)
 BACKLOG.md           open bugs, follow-ups and ideas
-typing-nag/          Hammerspoon module + synthesized sound pack
-layout-fix/          Hammerspoon module + tests against the original Automator script
-telegram-mic-fix/    Swift menu bar app + BlackHole-based driver
 docs/history/        the original build chats, for context
 ```
 
 ## Testing
 
-| Tool | Where | Command |
+```bash
+bash test/run-all.sh     # everything below; needs lua 5.4 and node
+```
+
+| What | Where | Command |
 |---|---|---|
-| layout-fix | anywhere with `node` + `lua` | `cd layout-fix && node test/reference.js && lua test/test.lua` (718 checks) |
-| layout-fix installer | Linux sandbox only (fakes `/Applications` with sudo) | `bash layout-fix/test/install-test.sh` (26 checks) |
-| typing-nag | none yet | see BACKLOG.md |
-| telegram-mic-fix | on the Mac, by hand | see `telegram-mic-fix/NOTES.md` |
+| Language Fix: conversion and simulator | anywhere with `node` + `lua` | `node tools/language-fix/test/reference.js && lua tools/language-fix/test/test.lua` |
+| Typing Nag: simulator | anywhere with `lua` | `lua tools/typing-nag/test/test.lua` |
+| The hub: menus, states, pinning, broken tools | anywhere with `lua` | `lua hub/test/test.lua` |
+| `vibe-toolkit`: install, move-in, update, uninstall, share, new | Linux sandbox (fakes `/Applications` with sudo) | `bash test/install-test.sh` |
+| Telegram Mic Fix | on the Mac, by hand | see `tools/telegram-mic-fix/NOTES.md` |

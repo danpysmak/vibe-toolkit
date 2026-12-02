@@ -1,8 +1,9 @@
 # CLAUDE.md
 
-vibe-toolkit: small personal tools that fix everyday annoyances on the owner's Mac. Start with
-`README.md` (what each tool is, how it's installed), then the tool's own `README.md` and
-`NOTES.md` before changing it. Open work is in `BACKLOG.md`.
+Vibe Toolkit: small personal tools that fix everyday annoyances on the owner's Mac, managed as
+one package (the `vibe-toolkit` command and one menu bar hub). Start with `README.md` (the tools,
+the menu, the command), then `hub/NOTES.md` for how the toolkit is built, then the tool's own
+`README.md` and `NOTES.md` before changing it. Open work is in `BACKLOG.md`.
 
 ## Working with the owner (read this first)
 
@@ -17,9 +18,14 @@ These rules come from the build chats in `docs/history/`. Breaking them caused r
   propose system-wide "improvements" as part of a fix. Example: telegram-mic-fix handles
   Telegram only. Keeping the JOUNIVO as the input when AirPods connect was proposed and firmly
   rejected: the owner manages their own mic and AirPods.
-- **Nothing may sit silently in the system.** Every tool has a visible off switch (menu bar) or
-  a one-line uninstall, and the uninstall removes everything and confirms that it did.
-- **Keep a reference copy of anything you replace or remove** (see `layout-fix/reference/`).
+- **Tools stay separate.** Vibe Toolkit is one package with one menu, but each tool keeps its own
+  row, on/off state, settings, version and uninstall, and a broken tool must not stop the others.
+  Don't merge tools or share state between them.
+- **Nothing may sit silently in the system.** Every tool has a visible off switch (its row in the
+  hub, or its own menu bar icon) and an uninstall that removes everything and confirms that it did.
+- **Keep the menus clean.** One hub icon; a tool gets its own icon only if the owner pins it
+  (Typing Nag is pinned by default). Every tool's menu has the same layout (see `hub/NOTES.md`).
+- **Keep a reference copy of anything you replace or remove** (see `language-fix/reference/`).
   Move old things to the Trash rather than deleting them.
 - **Don't break what works; add an option.** For example, `club-bonk-double` was added next to
   `club-bonk` instead of changing it.
@@ -27,13 +33,22 @@ These rules come from the build chats in `docs/history/`. Breaking them caused r
 - **Report honestly.** Say what was tested where (Linux simulator vs. the real Mac) and what
   wasn't tested.
 
-## The owner's Mac (as of 2026-11)
+## The owner's Macs (as of 2026-11; installed state checked 2026-12-01)
 
-- Apple Silicon (M2), macOS 26, Homebrew, Hammerspoon (installed by typing-nag)
+The owner has **two Macs**, and Vibe Toolkit must work the same on both (and on a friend's):
+- **The Conductor Mac** (the one `RunLocalCommand` reaches): Apple Silicon, macOS 26 (26.7.3),
+  Homebrew at `/opt/homebrew`, Hammerspoon 1.1.1 (a brew cask, installed by typing-nag). On
+  2026-12-01 it had only typing nag **1.1** (voice escalation off, settings all defaults), no
+  layout-fix (now Language Fix), no telegram-mic-fix, no clone at `~/vibe-toolkit`.
+- **The other Mac** (not reachable from here): the latest pre-toolkit versions (typing-nag 1.4,
+  layout-fix 1.0, telegram-mic-fix 1.4); the build chats in `docs/history/` happened on it. The
+  owner installs there by running the Install line from `README.md` themselves.
+
+Recorded in the build chats (which Mac each fact came from wasn't noted; check before relying on it):
 - Keyboard layouts: U.S. (`com.apple.keylayout.US`) and Russian – PC (`com.apple.keylayout.RussianWin`)
 - Dictation: Wispr Flow (Fn, Fn+Space, left ⌘+Fn, ⌃+Fn, ⌥M). macOS Dictation is off.
 - Shortcuts already taken: ⌘Space / ⌃⌥Space (layout switching), ⌥Space (Raycast), ⌃Space (ChatGPT),
-  ⌘' (layout-fix). **A tap of right ⌘ alone is free**, and the owner is saving it for something worth binding.
+  ⌘' (language-fix). **A tap of right ⌘ alone is free**, and the owner is saving it for something worth binding.
 - Mic: JOUNIVO USB (44.1 kHz only). Also AirPods Pro. Telegram for Mac (`ru.keepcoder.Telegram`), not Telegram Desktop.
 - Apps on the Mac (seen in a shortcut scan, 2026-11): Chrome, Arc, Dia, Firefox, Safari, Slack,
   Notion, Telegram, Discord, Figma, VS Code, Cursor, Zed, Claude, Codex, 1Password. A shortcut
@@ -43,41 +58,86 @@ These rules come from the build chats in `docs/history/`. Breaking them caused r
 
 This repo is usually worked on from a Conductor cloud workspace (Linux). The Mac is reachable only
 through Conductor's `RunLocalCommand` tool, and the owner approves each command.
-- Build and test in the sandbox, then install on the Mac only with the owner's OK. To install,
-  either run the installer from a clone on the Mac (`git pull`) or from Conductor's synced copy
-  of the workspace, which is under `~/conductor/remote-workspace-sync/` when "Sync files" is on.
+- **How changes reach a Mac:** build and test in the sandbox, open a PR into `main` and merge it
+  (the owner OKs merging as needed), then on each Mac `vibe-toolkit update` (menu → Vibe Toolkit
+  → Update…) pulls and installs what changed, and offers new tools once. First install on a Mac:
+  the Install line at the top of `README.md`. Always end a piece of work by telling the owner the
+  exact command that gets it onto their Macs. Run it on the Conductor Mac only with their OK.
+  Conductor's synced copy of the workspace (`~/conductor/remote-workspace-sync/vibe-toolkit` when
+  "Sync files" is on) can install too, but `update` can't pull there.
+- From the Mac, Terminal (and so RunLocalCommand) can't read `~/.Trash` (no Full Disk Access).
 - Move files from the Mac into the repo through git, by committing on the Mac. Don't copy them
   through command output: a binary file sent that way arrived corrupted.
 - telegram-mic-fix can only be built on the Mac (swiftc, clang, codesign, lipo, ditto).
 
 ## Repo conventions
 
-- **One folder per tool, self-contained:** `README.md` (for users, also shipped in the zip),
-  `CHANGELOG.md`, `NOTES.md` (for maintainers: decisions, rejected alternatives, known issues),
-  sources, `build.sh` and/or `package.sh`, and tests where possible.
-- **Versioning:** the first `## x.y — YYYY-MM-DD` heading in the tool's `CHANGELOG.md` is the
-  version. Build scripts stamp it into the installer/app. Its bullets become the installer's
-  "What's new". Write the bullets for the user, describing what they'll notice.
-- **Generated files are never committed:** `*/install.sh` for Hammerspoon tools (built from
-  `install.src.sh`), `*/share/` (zips), `*.wav`, `layout-fix/test/cases.lua`. See `.gitignore`.
-  telegram-mic-fix's `install.sh` and `uninstall.sh` *are* sources.
-- **Installer contract:** one `install.sh` handles fresh install, update (`Updating A → B…` +
-  What's new) and same-version reinstall. It keeps the user's settings and their
-  `<tool>-config.lua`, and installs an uninstaller next to the tool.
-- **Hammerspoon tools** live in `~/.hammerspoon/<tool>.lua` and are loaded by one line in
-  `init.lua`. Every line a tool adds ends in `-- <tool>`, so uninstall strips exactly those.
-  If a tool installed Hammerspoon, a `.<tool>-installed-hammerspoon` marker records it. The
-  marker is handed between tools so Hammerspoon is removed only with the last tool. Each
-  module writes a `<key>.loadedAt` timestamp as its last line, so you can confirm a clean load
-  with `defaults read org.hammerspoon.Hammerspoon`.
-- **Menu bar icons:** monochrome template images based on SF Symbols, distinct per tool
-  (typing-nag = `music.mic`, telegram-mic-fix = `tuningfork`), greyed out when off. No emoji
-  icons. Check spacing against neighbouring icons: no extra padding, and draw a count into the
-  image rather than setting it as a title. Hammerspoon can't load SF Symbols by name, so render
-  them to PNG (`typing-nag/make_icons.swift`).
-- **New tool checklist:** a folder with the files above, a row in each table in `README.md`, an
-  entry in the "Everything these tools put on the Mac" table, and an uninstall that is tested to
-  leave nothing behind.
+- **Layout:** `vibe-toolkit` (the command), `hub/` (the menu bar hub), `tools/<tool>/` (one
+  self-contained folder per tool), `lib/`, `templates/`, `test/`. See `README.md` → Repo layout.
+- **A tool folder has:** `tool.conf`, the tool, `README.md` (for users), `CHANGELOG.md`, `NOTES.md`
+  (for maintainers: decisions, rejected alternatives, known issues), and tests.
+- **Versioning:** the first `## x.y — YYYY-MM-DD` heading in a tool's `CHANGELOG.md` is its
+  version; the root `CHANGELOG.md` is Vibe Toolkit's own (hub + command). Its bullets become
+  "What's new" in `vibe-toolkit install`/`update`. Write them for the user, describing what
+  they'll notice. Commit the tool's source, docs and CHANGELOG together with the version bump.
+- **Generated files are never committed:** `share/` and `tools/*/share/` (zips and builds),
+  `*.wav`, `tools/language-fix/test/cases.lua`. See `.gitignore`.
+- **Installing is `vibe-toolkit`'s job,** not the tools': fresh install, update (`Updating A →
+  B…` + What's new for every version in between) and same-version reinstall. It keeps the user's
+  settings files and menu choices, moves pre-toolkit installs in, and verifies uninstalls with
+  ✓/✗ lines. App tools keep their own `install.sh`/`uninstall.sh`, which it calls.
+
+## Tool contract
+
+**`tool.conf`** (`key=value`, `#` comments): `name` (Title Case, shown in menus), `kind`
+(`hammerspoon` or `app`), `summary` (one line, ASCII), `icon` (SF Symbol), `pinned` (`yes`: own
+icon by default), `accessibility` (`yes` if it needs it), `settings` (its `hs.settings` key
+prefix; uninstall deletes those keys), `files` (what to install). App tools: `app` (path under
+`~`), `build`, `installer`, `uninstaller`, `password` (`yes` if it asks for one). The installed
+copy gets `version=`.
+
+**A Hammerspoon tool** (`tools/<id>/<id>.lua`) is a chunk the hub loads with a context
+(`local ctx = ...`: `id`, `name`, `version`, `dir`, `config` = the user's settings table,
+`refresh()` to redraw its icon/menu). It returns a table with `start()` and `stop()` (required;
+`stop` undoes everything `start` did) and optionally `status()` (grey line(s) atop its menu),
+`badge()` (text drawn next to its pinned icon) and `menu()` (its own items). Create watchers and
+hotkeys at load but start them only in `start()`. Never build your own menu bar item, pause
+logic, settings loading or `loadedAt`: the hub does those.
+
+**The installed layout:** `~/.hammerspoon/vibe-toolkit/` with `hub.lua`, `tools/<id>/`,
+`config/<id>.lua` (the user's, created from the tool's `config.lua` once, never overwritten), the
+`vibe-toolkit` command and `source`. `init.lua` gets two lines at the end that load the hub, all
+our lines ending in `-- vibe-toolkit`. If Vibe Toolkit installed Hammerspoon (one marker,
+`.vibe-toolkit-installed-hammerspoon`), it also gets `hs.menuIcon(true)` as the *first* line and
+`hs.autoLaunch(true)`: Hammerspoon's icon shows until the hub has loaded and hides it, so a
+failure anywhere leaves it visible. Hammerspoon is only installed for Hammerspoon tools (an
+app tool alone doesn't need it), and it's removed with the last of them; a Hammerspoon that was
+already there (in `/Applications`, `~/Applications` or Homebrew) is never marked as ours. The hub writes `vibeToolkit.loadedAt` last and
+`vibeToolkit.<id>.loaded` (`ok` or `error: …`) per tool: `vibe-toolkit` reads those to confirm a
+clean load (`defaults read org.hammerspoon.Hammerspoon vibeToolkit.loadedAt`).
+
+**Menu bar icons:** monochrome template images based on SF Symbols, distinct per tool
+(typing-nag = `music.mic`, telegram-mic-fix = `tuningfork`), greyed out when off. No emoji
+icons. Check spacing against neighbouring icons: no extra padding, and draw a count into the
+image rather than setting it as a title (the hub does this for `badge()`). Hammerspoon can't
+load SF Symbols by name, so render them to PNG on a Mac: `swift lib/make_icons.swift <symbol>
+tools/<id>/icons` (`--sheet` draws candidates to choose from).
+
+**New tool checklist:** copy `templates/hammerspoon-tool/` to `tools/<id>/` (rename `tool.lua`
+to `<id>.lua`, replace `__ID__`, `__NAME__`, `__DATE__`), fill in its files, draw its icon on the
+Mac, write tests (on `test/hs-stub.lua`), add a row to each table in `README.md` (including
+"Everything Vibe Toolkit puts on the Mac"), and extend `test/install-test.sh` if it installs
+anything beyond its folder. Once merged, `vibe-toolkit update` offers it on each Mac.
+
+## Testing
+
+- `bash test/run-all.sh` runs everything that works in the sandbox (needs `lua` 5.4 and `node`;
+  `sudo dnf install -y lua` if missing). Say what was tested where; the real Mac is the final test.
+- Hammerspoon stubs must be strict: `test/hs-stub.lua` errors on anything it doesn't model and
+  checks arguments. A forgiving stub hid a crash (`hs.speech.new(nil)`) that killed typing-nag on
+  the real Mac.
+- `test/install-test.sh` works on a throwaway copy of the package. Never point `vibe-toolkit
+  update` at the workspace repo: it runs `git pull`.
 
 ## Shell portability (bugs that already happened)
 
@@ -86,10 +146,9 @@ through Conductor's `RunLocalCommand` tool, and the owner approves each command.
 - BSD vs. GNU tools: `sed -i ''` on macOS. Build scripts must run on both macOS and Linux.
 - Files delivered over AirDrop, browsers or messengers get `com.apple.quarantine`. macOS kills
   an unnotarized binary run straight from such a folder.
-- Hammerspoon stubs in tests must be strict: a forgiving stub hid a crash (`hs.speech.new(nil)`)
-  that killed typing-nag on the real Mac.
+- `set -euo pipefail`: a lookup on a missing file (`sed`, `awk`) inside `$(…)` stops the script
+  silently. Helpers in `vibe-toolkit` end in `|| true` for that reason.
 
 ## Git
 
 - `main` is the only long-lived branch. Work on a feature branch and open a PR into `main`.
-- Commit the tool's source, docs and CHANGELOG together with the version bump.

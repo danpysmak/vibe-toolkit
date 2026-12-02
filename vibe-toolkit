@@ -1,0 +1,697 @@
+#!/bin/bash
+# vibe-toolkit: installs, updates and removes the Vibe Toolkit tools on this Mac, one at a time or
+# all at once. Run it with no arguments to see what's installed.
+#
+#   vibe-toolkit                        status: each tool, installed vs. available, on/paused/off
+#   vibe-toolkit install [tool…|--all]  install or update (no names: asks which, one by one)
+#   vibe-toolkit update                 get the latest: updates what changed, offers new tools
+#   vibe-toolkit uninstall <tool…>|--all  remove, then check that every item is gone
+#   vibe-toolkit share                  one zip with every tool, to send to someone
+#
+# Written for macOS's bash 3.2 (always ${VAR} with braces). Tested on Linux by
+# test/install-test.sh with stand-ins for the macOS commands, also under bash 3.2.57.
+set -euo pipefail
+export PATH="/opt/homebrew/bin:/usr/local/bin:${PATH}"
+
+HS="${HOME}/.hammerspoon"
+ROOT="${HS}/vibe-toolkit"              # everything installed, except what app tools install
+MARKER="${HS}/.vibe-toolkit-installed-hammerspoon"
+DOMAIN=org.hammerspoon.Hammerspoon     # Hammerspoon's settings, where the hub keeps its state
+HSAPP=/Applications/Hammerspoon.app
+# init.lua: Hammerspoon's own icon comes on first (only if Vibe Toolkit installed Hammerspoon and
+# so may hide it); the hub hides it once it has loaded. If anything fails, the icon stays visible.
+INIT_ICON='hs.menuIcon(true) -- vibe-toolkit'
+INIT_LOAD='local vtOk, vtHub = pcall(dofile, hs.configdir .. "/vibe-toolkit/hub.lua") -- vibe-toolkit'
+INIT_KEEP='if vtOk then vibeToolkit = vtHub else hs.menuIcon(true); print("vibe-toolkit: " .. tostring(vtHub)) end -- vibe-toolkit'
+INIT_AUTO='hs.autoLaunch(true) -- vibe-toolkit'
+
+# ---------- where things are ----------
+# This script runs from a package (a clone of the repo, or an unzipped share) or as the copy
+# installed in ${ROOT}, which Homebrew's bin links to. The installed copy remembers its package.
+SELF="$0"
+while [ -L "${SELF}" ]; do
+  target=$(readlink "${SELF}")
+  case "${target}" in /*) SELF="${target}" ;; *) SELF="$(dirname "${SELF}")/${target}" ;; esac
+done
+HERE=$(cd "$(dirname "${SELF}")" && pwd)
+PKG=""
+if [ -f "${HERE}/hub/hub.lua" ]; then
+  PKG="${HERE}"
+elif [ -f "${ROOT}/source" ]; then
+  src=$(cat "${ROOT}/source")
+  if [ -f "${src}/hub/hub.lua" ]; then PKG="${src}"; fi
+fi
+
+# ---------- helpers ----------
+say() { printf '%s\n' "$*"; }
+die() { printf '%s\n' "$*" >&2; exit 1; }
+is_mac() { [ "$(uname)" = Darwin ]; }
+contains() { case " $1 " in *" $2 "*) return 0 ;; esac; return 1; }  # contains "<list>" <word>
+# Lookups print nothing when the file isn't there, and never fail (set -e would stop the script).
+conf() { { sed -n "s/^${2}=//p" "$1" 2>/dev/null || true; } | head -1; }   # conf <tool.conf> <key>
+changelog_version() { awk '/^## /{print $2; exit}' "$1" 2>/dev/null || true; }
+hub_version() { sed -n 's/^local VERSION = "\(.*\)"$/\1/p' "$1" 2>/dev/null || true; }
+setting() { defaults read "${DOMAIN}" "$1" 2>/dev/null || true; }
+expand_home() { case "$1" in "~/"*) printf '%s\n' "${HOME}/${1#\~/}" ;; *) printf '%s\n' "$1" ;; esac; }
+
+need_pkg() {
+  [ -n "${PKG}" ] && return 0
+  if [ -f "${ROOT}/source" ]; then
+    die "The Vibe Toolkit folder this was installed from ($(cat "${ROOT}/source")) is gone. Clone it again:
+  git clone https://github.com/danpysmak/vibe-toolkit.git ~/vibe-toolkit && ~/vibe-toolkit/vibe-toolkit install"
+  fi
+  die "Run this from the Vibe Toolkit folder: ./vibe-toolkit $*"
+}
+# Commands that need the package run from the package's own copy of this script.
+from_pkg() {
+  need_pkg "$@"
+  if [ "${HERE}" != "${PKG}" ]; then exec /bin/bash "${PKG}/vibe-toolkit" "$@"; fi
+}
+
+pkg_tools() {  # every tool in the package, as ids
+  local d
+  for d in "${PKG}"/tools/*/; do [ -f "${d}tool.conf" ] && basename "${d}"; done
+  return 0
+}
+installed_tools() {  # every tool installed through vibe-toolkit; with a kind, only those
+  local d
+  for d in "${ROOT}"/tools/*/; do
+    [ -f "${d}tool.conf" ] || continue
+    if [ -z "${1:-}" ] || [ "$(conf "${d}tool.conf" kind)" = "$1" ]; then basename "${d}"; fi
+  done
+  return 0
+}
+# Tools installed before Vibe Toolkit existed, by their old installers, under their old names:
+# Language Fix was called layout-fix then. LEGACY maps each tool to its old name.
+LEGACY="typing-nag:typing-nag language-fix:layout-fix"
+legacy_name() { local r; for r in ${LEGACY}; do if [ "${r%%:*}" = "$1" ]; then echo "${r#*:}"; return; fi; done; }
+legacy_tools() {  # the tools (by today's name) whose old install is still there
+  local r
+  for r in ${LEGACY}; do [ -f "${HS}/${r#*:}.lua" ] && echo "${r%%:*}"; done
+  return 0
+}
+legacy_version() {
+  local v
+  v=$(sed -n 's/^local VERSION = "\(.*\)"$/\1/p' "${HS}/$(legacy_name "$1").lua" 2>/dev/null || true)
+  echo "${v:-1.0}"  # 1.0 of typing nag predates version numbers
+}
+kind_of() { conf "${PKG}/tools/$1/tool.conf" kind; }
+name_of() {
+  local n
+  n=$(conf "${PKG:-/nonexistent}/tools/$1/tool.conf" name)
+  [ -n "${n}" ] || n=$(conf "${ROOT}/tools/$1/tool.conf" name)
+  echo "${n:-$1}"
+}
+available_version() { changelog_version "${PKG}/tools/$1/CHANGELOG.md"; }
+installed_version() {
+  local id="$1" app
+  if [ -f "${ROOT}/tools/${id}/tool.conf" ]; then conf "${ROOT}/tools/${id}/tool.conf" version; return; fi
+  if [ -n "$(legacy_name "${id}")" ] && [ -f "${HS}/$(legacy_name "${id}").lua" ]; then legacy_version "${id}"; return; fi
+  app=$(conf "${PKG:-/nonexistent}/tools/${id}/tool.conf" app)
+  if [ -n "${app}" ] && [ -d "${HOME}/${app}" ]; then
+    /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "${HOME}/${app}/Contents/Info.plist" 2>/dev/null || echo "?"
+  fi
+}
+# A Hammerspoon tool's state, as the hub keeps it: on, off, paused until …, or why it didn't load.
+tool_state() {
+  local id="$1" s p
+  s=$(setting "vibeToolkit.${id}.loaded"); p=$(setting "vibeToolkit.${id}.pausedUntil")
+  if [ -n "${s}" ] && [ "${s}" != ok ]; then echo "${s#error: }"
+  elif [ "$(setting "vibeToolkit.${id}.off")" = 1 ]; then echo "off"
+  elif [ -n "${p}" ] && [ "${p%.*}" -gt "$(date +%s)" ] 2>/dev/null; then
+    echo "paused until $(date -r "${p%.*}" +%H:%M 2>/dev/null || date -d "@${p%.*}" +%H:%M)"
+  else echo "on"; fi
+}
+
+# Moves something to the Trash, to keep a copy of what's replaced (CLAUDE.md). Falls back to a
+# dated folder next to it if the Trash can't be reached.
+to_trash() {
+  local p="$1" keep
+  [ -e "${p}" ] || return 0
+  if command -v trash >/dev/null 2>&1 && trash "${p}" >/dev/null 2>&1; then return 0; fi
+  if osascript -l JavaScript -e 'function run(a) { ObjC.import("Foundation"); return $.NSFileManager.defaultManager.trashItemAtURLResultingItemURLError($.NSURL.fileURLWithPath(a[0]), null, null) }' "${p}" 2>/dev/null | grep -q true; then
+    return 0
+  fi
+  keep="${HS}/replaced-by-vibe-toolkit-$(date +%Y-%m-%d)"
+  if mkdir -p "${keep}" && mv "${p}" "${keep}/"; then say "  (Couldn't reach the Trash: kept $(basename "${p}") in ${keep})"; fi
+  return 0
+}
+
+# Hammerspoon's settings: the top-level keys of `defaults read` (quoted ones may have spaces).
+all_settings() {
+  { defaults read "${DOMAIN}" 2>/dev/null || true; } \
+    | sed -n -e 's/^    "\([^"]*\)" = .*/\1/p' -e 's/^    \([^" =][^ =]*\) = .*/\1/p'
+}
+settings_matching() {  # settings_matching <glob>
+  all_settings | while IFS= read -r k; do
+    case "${k}" in $1) printf '%s\n' "${k}" ;; esac
+  done
+}
+delete_settings() {  # delete_settings <glob>
+  settings_matching "$1" | while IFS= read -r k; do defaults delete "${DOMAIN}" "${k}" >/dev/null 2>&1 || true; done
+}
+
+hammerspoon_present() {  # anywhere: /Applications, ~/Applications, or a Homebrew cask
+  [ -d "${HSAPP}" ] || [ -d "${HOME}/Applications/Hammerspoon.app" ] \
+    || { command -v brew >/dev/null 2>&1 && brew list --cask hammerspoon >/dev/null 2>&1; }
+}
+hs_running() { pgrep -x Hammerspoon >/dev/null 2>&1; }
+hs_stop() { if hs_running; then killall Hammerspoon 2>/dev/null || true; sleep 1; fi; }
+# Whatever goes wrong after Hammerspoon was stopped, it's started again (trap on EXIT).
+restart_hammerspoon() { if hammerspoon_present && ! hs_running; then open -g -a Hammerspoon >/dev/null 2>&1 || true; fi; }
+# Starts Hammerspoon and waits until the hub reports a fresh load (it writes loadedAt last).
+NEW_HAMMERSPOON=""
+hs_start_and_wait() {
+  local tries=30 _
+  defaults delete "${DOMAIN}" vibeToolkit.loadedAt >/dev/null 2>&1 || true
+  if [ -n "${NEW_HAMMERSPOON}" ]; then
+    # In front, so macOS's "downloaded from the Internet. Open it?" question isn't hidden.
+    say "Starting Hammerspoon for the first time. If macOS asks whether to open it, click Open."
+    open -a Hammerspoon; tries=240
+  else
+    open -g -a Hammerspoon
+  fi
+  for _ in $(seq 1 "${tries}"); do
+    sleep 0.5
+    [ -n "$(setting vibeToolkit.loadedAt)" ] && return 0
+  done
+  return 1
+}
+
+# What's new between two versions: every CHANGELOG section above the old version's.
+whats_new() {  # whats_new <CHANGELOG.md> <old version>
+  awk -v old="$2" '
+    /^## / { if ($2 == old) exit; n++; ver[n] = $2; count[n] = 0; next }
+    n && /^- / { sub(/^- /, ""); count[n]++; line[n, count[n]] = $0 }
+    END {
+      for (i = 1; i <= n; i++) {
+        if (n > 1) printf "  %s\n", ver[i]
+        for (j = 1; j <= count[i]; j++) printf "%s• %s\n", (n > 1 ? "    " : "  "), line[i, j]
+      }
+    }' "$1"
+}
+
+# ---------- init.lua ----------
+# Every line Vibe Toolkit adds to init.lua ends in "-- vibe-toolkit", so it can strip exactly those.
+strip_init() {  # strip_init <tag>
+  local f="${HS}/init.lua" tmp
+  [ -f "${f}" ] || return 0
+  tmp=$(mktemp)
+  grep -v -- "-- $1\$" "${f}" > "${tmp}" || true
+  cat "${tmp}" > "${f}"; rm -f "${tmp}"
+}
+write_init() {  # writes our lines: the icon line first, the hub at the end; your lines in between
+  local f="${HS}/init.lua" r tmp
+  mkdir -p "${HS}"; touch "${f}"
+  strip_init vibe-toolkit
+  for r in ${LEGACY}; do strip_init "${r#*:}"; done  # lines from the old installers (old names)
+  tmp=$(mktemp)
+  {
+    if [ -f "${MARKER}" ]; then echo "${INIT_ICON}"; fi
+    cat "${f}"
+    echo "${INIT_LOAD}"; echo "${INIT_KEEP}"
+    if [ -f "${MARKER}" ]; then echo "${INIT_AUTO}"; fi
+  } > "${tmp}"
+  cat "${tmp}" > "${f}"; rm -f "${tmp}"
+}
+init_is_empty() { ! grep -q '[^[:space:]]' "${HS}/init.lua" 2>/dev/null; }
+
+# ---------- Hammerspoon ----------
+ensure_hammerspoon() {
+  hammerspoon_present && return 0
+  command -v brew >/dev/null 2>&1 || die "Vibe Toolkit needs Homebrew first: https://brew.sh"
+  say "Installing Hammerspoon (with Homebrew)…"
+  brew install --cask hammerspoon
+  [ -d "${HSAPP}" ] || die "Homebrew didn't put Hammerspoon in /Applications. Nothing else was changed."
+  mkdir -p "${HS}"; touch "${MARKER}"   # so Hammerspoon goes when the last tool that needs it goes
+  NEW_HAMMERSPOON=1
+}
+
+# ---------- installing ----------
+install_hub() {  # the hub and its icons; the new copy goes in before anything old goes out
+  local v
+  v=$(changelog_version "${PKG}/CHANGELOG.md")
+  mkdir -p "${ROOT}/tools" "${ROOT}/config"
+  sed "s/__VERSION__/${v}/" "${PKG}/hub/hub.lua" > "${ROOT}/.hub.lua.new" && mv "${ROOT}/.hub.lua.new" "${ROOT}/hub.lua"
+  rm -rf "${ROOT}/icons"
+  if [ -d "${PKG}/hub/icons" ]; then cp -R "${PKG}/hub/icons" "${ROOT}/icons"; fi
+}
+
+install_command() {  # the installed copy of this script, and a link to it on your PATH
+  local bin
+  mkdir -p "${ROOT}"
+  # Written next to it and renamed, so a copy that's running is never changed under it.
+  cp "${PKG}/vibe-toolkit" "${ROOT}/.vibe-toolkit.new"; chmod +x "${ROOT}/.vibe-toolkit.new"
+  mv "${ROOT}/.vibe-toolkit.new" "${ROOT}/vibe-toolkit"
+  echo "${PKG}" > "${ROOT}/source"
+  command -v brew >/dev/null 2>&1 || return 0
+  bin="$(brew --prefix 2>/dev/null || true)/bin"
+  [ -d "${bin}" ] || return 0
+  if [ -L "${bin}/vibe-toolkit" ] || [ ! -e "${bin}/vibe-toolkit" ]; then
+    ln -sfn "${ROOT}/vibe-toolkit" "${bin}/vibe-toolkit"
+  else
+    say "(${bin}/vibe-toolkit already exists and isn't a link, so it was left alone.)"
+  fi
+}
+
+install_hs_tool() {  # copies a Hammerspoon tool into ${ROOT}/tools/<id>; the hub loads it
+  local id="$1" src="${PKG}/tools/$1" dst="${ROOT}/tools/$1" f
+  rm -rf "${dst}.new"; mkdir -p "${dst}.new"
+  for f in $(conf "${src}/tool.conf" files); do
+    [ -e "${src}/${f}" ] || { rm -rf "${dst}.new"; die "tools/${id}/tool.conf lists ${f}, which doesn't exist. Nothing of ${id} was changed."; }
+    cp -R "${src}/${f}" "${dst}.new/"
+  done
+  { grep -v '^version=' "${src}/tool.conf"; echo "version=$(available_version "${id}")"; } > "${dst}.new/tool.conf"
+  rm -rf "${dst}"; mv "${dst}.new" "${dst}"
+  # Your settings: created once, never overwritten. A tool from before Vibe Toolkit brings its own.
+  local old; old=$(legacy_name "${id}")
+  if [ ! -f "${ROOT}/config/${id}.lua" ]; then
+    if [ -n "${old}" ] && [ -f "${HS}/${old}-config.lua" ]; then cp "${HS}/${old}-config.lua" "${ROOT}/config/${id}.lua"
+    elif [ -f "${src}/config.lua" ]; then cp "${src}/config.lua" "${ROOT}/config/${id}.lua"; fi
+  fi
+}
+
+# Once the new copies are in: the old installers' files go to the Trash, and their marker
+# ("this tool installed Hammerspoon") becomes Vibe Toolkit's.
+retire_legacy() {  # retire_legacy <ids>
+  local id old f m
+  for id in $1; do
+    old=$(legacy_name "${id}")
+    for f in "${old}.lua" "${old}-config.lua" "${old}-uninstall.sh" "${old}-sounds" "${old}-icons"; do to_trash "${HS}/${f}"; done
+  done
+  defaults delete "${DOMAIN}" typingNag.loadedAt >/dev/null 2>&1 || true
+  defaults delete "${DOMAIN}" layoutFix.loadedAt >/dev/null 2>&1 || true
+  for m in "${HS}/.typing-nag-installed-hammerspoon" "${HS}/.layout-fix-installed-hammerspoon"; do
+    if [ -f "${m}" ]; then touch "${MARKER}"; rm -f "${m}"; fi
+  done
+}
+
+install_app_tool() {  # app tools build and install themselves; vibe-toolkit records them
+  local id="$1" src="${PKG}/tools/$1" build installer new
+  build=$(conf "${src}/tool.conf" build); installer=$(conf "${src}/tool.conf" installer)
+  new=$(available_version "${id}")
+  # A zip from someone else comes with the app already built; a clone builds it.
+  if ! grep -q "^## ${new} " "$(dirname "${src}/${installer}")/CHANGELOG.md" 2>/dev/null; then
+    say "Building $(name_of "${id}") ${new}…"
+    bash "${src}/${build}"
+  fi
+  bash "${src}/${installer}"
+  mkdir -p "${ROOT}/tools/${id}"
+  { grep -v '^version=' "${src}/tool.conf"; echo "version=${new}"; } > "${ROOT}/tools/${id}/tool.conf"
+}
+
+# Tools you've been offered before (installed or not), so update only asks about new ones once.
+is_known() { [ -f "${ROOT}/known" ] && grep -qx -- "$1" "${ROOT}/known"; }
+remember_known() { if [ -d "${ROOT}" ]; then pkg_tools > "${ROOT}/known"; fi; }
+
+old_of() {  # old_of <id> "<id:version …>"
+  local r
+  for r in $2; do if [ "${r%%:*}" = "$1" ]; then echo "${r#*:}"; return; fi; done
+}
+
+ask() {  # ask "<question>" <default y|n>: yes/no from the keyboard
+  local a
+  printf '%s ' "$1"
+  read -r a || a=""
+  [ -n "${a}" ] || a="$2"
+  case "${a}" in [Yy]*) return 0 ;; esac
+  return 1
+}
+
+cmd_install() {
+  from_pkg install "$@"
+  local all="" changed="" ids="" id legacy hs_ids="" app_ids="" summary note v old new olds="" results="" r st need_hub="" hub_old hub_new fresh="" offers=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --all) all=1 ;;
+      --changed) changed=1 ;;  # used by update
+      -*) die "Unknown option $1" ;;
+      *) [ -f "${PKG}/tools/$1/tool.conf" ] || die "There's no tool called $1. Tools: $(pkg_tools | tr '\n' ' ')"
+         contains "${ids}" "$1" || ids="${ids} $1" ;;
+    esac
+    shift
+  done
+  # A zip that came over AirDrop, a browser or a messenger is quarantined, and macOS kills the
+  # unnotarized app inside if it's run from there.
+  if is_mac; then xattr -dr com.apple.quarantine "${PKG}" 2>/dev/null || true; fi
+
+  legacy=$(legacy_tools | tr '\n' ' ')
+  hub_old=$(hub_version "${ROOT}/hub.lua"); hub_new=$(changelog_version "${PKG}/CHANGELOG.md")
+  if [ -n "${changed}" ]; then
+    if [ -z "$(installed_tools)" ] && [ -z "${legacy}" ]; then
+      say "Nothing is installed yet. To install: vibe-toolkit install"; return 0
+    fi
+    for id in $(installed_tools) ${legacy}; do
+      [ -f "${PKG}/tools/${id}/tool.conf" ] || continue
+      if [ "$(installed_version "${id}")" != "$(available_version "${id}")" ]; then contains "${ids}" "${id}" || ids="${ids} ${id}"; fi
+    done
+    # Tools added since you last installed or updated: offered once each.
+    for id in $(pkg_tools); do
+      if ! is_known "${id}" && [ -z "$(installed_version "${id}")" ]; then fresh="${fresh} ${id}"; fi
+    done
+    for id in ${fresh}; do
+      summary=$(conf "${PKG}/tools/${id}/tool.conf" summary)
+      note=""; [ "$(conf "${PKG}/tools/${id}/tool.conf" password)" = yes ] && note=" (asks for your password once)"
+      if [ -t 0 ]; then
+        say "New in Vibe Toolkit: $(name_of "${id}"): ${summary}${note}"
+        if ask "  Install it? [Y/n]" y; then ids="${ids} ${id}"; else say "  (Later: vibe-toolkit install ${id})"; fi
+      else
+        offers="${offers}New in Vibe Toolkit: $(name_of "${id}"): ${summary}${note}. To install it: vibe-toolkit install ${id}
+"
+      fi
+    done
+    if [ -n "${offers}" ]; then printf '%s' "${offers}"; fi
+    if [ -z "${ids}" ] && { [ -z "${hub_old}" ] || [ "${hub_old}" = "${hub_new}" ]; }; then
+      remember_known
+      say "Everything installed is up to date."; return 0
+    fi
+  elif [ -n "${all}" ]; then
+    ids=" $(pkg_tools | tr '\n' ' ')"
+  elif [ -z "${ids}" ]; then
+    [ -t 0 ] || die "Name the tools to install, or use --all. Tools: $(pkg_tools | tr '\n' ' ')"
+    say "Vibe Toolkit: pick the tools to install."
+    for id in $(pkg_tools); do
+      summary=$(conf "${PKG}/tools/${id}/tool.conf" summary)
+      note=""; [ "$(conf "${PKG}/tools/${id}/tool.conf" password)" = yes ] && note=" (asks for your password once)"
+      v=$(installed_version "${id}")
+      if [ -n "${v}" ]; then note="${note} [installed: ${v}]"; fi
+      say ""; say "$(name_of "${id}"): ${summary}${note}"
+      if ask "  Install it? [Y/n]" y; then ids="${ids} ${id}"; fi
+    done
+  fi
+  # Tools from before Vibe Toolkit always move in, so nothing is left running the old way.
+  for id in ${legacy}; do contains "${ids}" "${id}" || ids="${ids} ${id}"; done
+
+  for id in ${ids}; do
+    if [ "$(kind_of "${id}")" = app ]; then app_ids="${app_ids} ${id}"; else hs_ids="${hs_ids} ${id}"; fi
+  done
+  if [ -n "${app_ids}" ] && ! is_mac; then
+    say "Skipping$(for id in ${app_ids}; do printf ' %s' "$(name_of "${id}")"; done): it can only be installed on a Mac."
+    app_ids=""
+  fi
+  if [ -z "${hs_ids}${app_ids}" ] && { [ -z "${hub_old}" ] || [ "${hub_old}" = "${hub_new}" ]; }; then
+    say "Nothing to install."; return 0
+  fi
+  # The hub (and so Hammerspoon) is only needed for Hammerspoon tools: new ones or installed ones.
+  if [ -n "${hs_ids}" ] || [ -n "$(installed_tools hammerspoon)" ]; then need_hub=1; fi
+
+  # 1. The hub and the Hammerspoon tools.
+  if [ -n "${need_hub}" ]; then
+    for id in ${hs_ids}; do olds="${olds} ${id}:$(installed_version "${id}")"; done  # before anything moves
+    ensure_hammerspoon
+    hs_stop
+    trap restart_hammerspoon EXIT
+    for id in ${legacy}; do
+      if [ "$(legacy_name "${id}")" = "${id}" ]; then
+        say "Moving $(name_of "${id}") $(legacy_version "${id}") into Vibe Toolkit: your settings are kept, the old files go to the Trash."
+      else
+        say "Moving $(legacy_name "${id}") $(legacy_version "${id}") into Vibe Toolkit as $(name_of "${id}") (its new name): your settings are kept, the old files go to the Trash."
+      fi
+    done
+    if [ -z "${hub_old}" ]; then say "Installing Vibe Toolkit ${hub_new}…"
+    elif [ "${hub_old}" != "${hub_new}" ]; then say "Updating Vibe Toolkit ${hub_old} → ${hub_new}…"; fi
+    install_hub
+    for id in ${hs_ids}; do
+      old=$(old_of "${id}" "${olds}"); new=$(available_version "${id}")
+      if [ -z "${old}" ]; then say "Installing $(name_of "${id}") ${new}…"
+      elif [ "${old}" = "${new}" ]; then say "$(name_of "${id}") ${new} is already installed. Reinstalling it…"
+      else say "Updating $(name_of "${id}") ${old} → ${new}…"; fi
+      results="${results} ${id}:${old}"
+      install_hs_tool "${id}"
+    done
+    if [ -n "${legacy}" ]; then retire_legacy "${legacy}"; fi
+    write_init
+  fi
+  install_command
+  if [ -n "${need_hub}" ]; then
+    say ""
+    if hs_start_and_wait; then
+      for r in ${results}; do
+        id=${r%%:*}; st=$(tool_state "${id}"); new=$(available_version "${id}")
+        case "${st}" in
+          on) say "✓ $(name_of "${id}") ${new} is running" ;;
+          off) say "✓ $(name_of "${id}") ${new} is installed (turned off in its menu)" ;;
+          paused*) say "✓ $(name_of "${id}") ${new} is installed (${st})" ;;
+          *) say "✗ $(name_of "${id}") ${st}" ;;
+        esac
+      done
+    else
+      say "Installed, but Hammerspoon didn't confirm that Vibe Toolkit loaded."
+      say "Open the Hammerspoon console to see why: open -a Hammerspoon, then its Console window."
+    fi
+    trap - EXIT
+    if [ -n "${hub_old}" ] && [ "${hub_old}" != "${hub_new}" ]; then
+      say ""; say "What's new in Vibe Toolkit since ${hub_old}:"; whats_new "${PKG}/CHANGELOG.md" "${hub_old}"
+    fi
+    for r in ${results}; do
+      id=${r%%:*}; old=${r#*:}
+      if [ -n "${old}" ] && [ "${old}" != "$(available_version "${id}")" ]; then
+        say ""; say "What's new in $(name_of "${id}") since ${old}:"
+        whats_new "${PKG}/tools/${id}/CHANGELOG.md" "${old}"
+      fi
+    done
+  fi
+
+  # 2. App tools: they run on their own and install themselves (with their own messages).
+  for id in ${app_ids}; do
+    say ""
+    install_app_tool "${id}"
+  done
+
+  say ""
+  if [ -n "${need_hub}" ] && { [ -n "${NEW_HAMMERSPOON}" ] || [ "$(setting vibeToolkit.accessibility)" = 0 ]; }; then
+    say "One more step: macOS needs to let Hammerspoon see the keyboard."
+    say "  System Settings → Privacy & Security → Accessibility → turn on Hammerspoon."
+    say "  (The Vibe Toolkit menu bar icon has a shortcut to that page.)"
+  fi
+  remember_known
+  if [ -n "${need_hub}" ]; then say "Everything is in the Vibe Toolkit menu bar icon. See what's installed: vibe-toolkit"
+  else say "See what's installed: vibe-toolkit"; fi
+  say "Get the latest later: vibe-toolkit update (or Vibe Toolkit menu → Update…)"
+}
+
+cmd_update() {
+  from_pkg update "$@"
+  if [ -d "${PKG}/.git" ]; then
+    say "Getting the latest version…"
+    git -C "${PKG}" pull --ff-only --quiet || die "git pull didn't work (see above). Nothing was changed."
+  else
+    say "This copy of Vibe Toolkit isn't a git clone, so there's nothing to download. Installing what's in it."
+  fi
+  # The pull may have changed this script, so the rest runs from the new copy.
+  exec /bin/bash "${PKG}/vibe-toolkit" install --changed
+}
+
+# ---------- removing ----------
+CHECKS_OK=1
+check() {  # check "<what>" "<test>": prints ✓ or ✗
+  if eval "$2"; then say "  ✓ $1"; else say "  ✗ $1"; CHECKS_OK=""; fi
+}
+
+uninstall_hs_tool() {
+  local id="$1" prefix
+  prefix=$(conf "${ROOT}/tools/${id}/tool.conf" settings)
+  rm -rf "${ROOT}/tools/${id}" "${ROOT}/config/${id}.lua"
+  if [ -n "${prefix}" ]; then delete_settings "${prefix}*"; fi
+  delete_settings "vibeToolkit.${id}.*"
+  delete_settings "NSStatusItem *vibe-toolkit.${id}"  # where macOS remembers its pinned icon's position
+}
+
+# Runs the tool's own uninstaller (from the package, or the installed app's copy), then checks
+# each path its tool.conf lists. Its record is kept until they're all gone, so you can run it again.
+uninstall_app_tool() {
+  local id="$1" un app paths p shown left="" IFS_OLD
+  un=$(conf "${PKG:-/nonexistent}/tools/${id}/tool.conf" uninstaller)
+  app=$(conf "${ROOT}/tools/${id}/tool.conf" app)
+  paths=$(conf "${ROOT}/tools/${id}/tool.conf" paths)
+  if [ -n "${un}" ] && [ -f "${PKG}/tools/${id}/${un}" ]; then
+    bash "${PKG}/tools/${id}/${un}" || true
+  elif [ -n "${app}" ] && [ -f "${HOME}/${app}/Contents/Resources/uninstall.sh" ]; then
+    bash "${HOME}/${app}/Contents/Resources/uninstall.sh" || true
+  else
+    say "  Can't find $(name_of "${id}")'s uninstaller. Use its own menu bar icon → Uninstall."
+  fi
+  say ""
+  IFS_OLD="${IFS}"; IFS=';'
+  for p in ${paths}; do
+    IFS="${IFS_OLD}"
+    p=$(expand_home "${p}"); shown="${p}"
+    case "${p}" in "${HOME}"/*) shown="~/${p#"${HOME}"/}" ;; esac
+    check "$(name_of "${id}"): ${shown} is gone" "[ ! -e \"${p}\" ]"
+    [ -e "${p}" ] && left=1
+    IFS=';'
+  done
+  IFS="${IFS_OLD}"
+  if [ -z "${left}" ]; then rm -rf "${ROOT}/tools/${id}"; fi
+}
+
+remove_hub() {  # the hub, its init.lua lines and settings; Hammerspoon too if Vibe Toolkit installed it
+  rm -rf "${ROOT}/hub.lua" "${ROOT}/icons" "${ROOT}/config"
+  strip_init vibe-toolkit
+  delete_settings "vibeToolkit.*"
+  delete_settings "NSStatusItem *vibe-toolkit*"
+  if [ -f "${MARKER}" ]; then
+    say "Removing Hammerspoon too (Vibe Toolkit installed it)…"
+    # Its settings go first: if removing the app fails, it comes back with its icon showing.
+    defaults delete "${DOMAIN}" >/dev/null 2>&1 || true
+    tccutil reset All org.hammerspoon.Hammerspoon >/dev/null 2>&1 || true
+    brew uninstall --cask hammerspoon >/dev/null 2>&1 || rm -rf "${HSAPP}" 2>/dev/null || true
+    if [ ! -d "${HSAPP}" ]; then
+      rm -f "${MARKER}"
+      if init_is_empty; then rm -f "${HS}/init.lua"; fi
+      rmdir "${HS}/Spoons" 2>/dev/null || true
+    fi
+  fi
+}
+
+remove_command() {
+  local bin
+  if command -v brew >/dev/null 2>&1; then
+    bin="$(brew --prefix 2>/dev/null || true)/bin/vibe-toolkit"
+    if [ -L "${bin}" ] && [ "$(readlink "${bin}")" = "${ROOT}/vibe-toolkit" ]; then rm -f "${bin}"; fi
+  fi
+  rm -rf "${ROOT}"
+  rmdir "${HS}" 2>/dev/null || true
+}
+
+cmd_uninstall() {
+  local all="" ids="" id prefixes="" hs_gone="" had_marker="" kind remaining r prefix
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --all) all=1 ;;
+      -*) die "Unknown option $1" ;;
+      *) [ -f "${ROOT}/tools/$1/tool.conf" ] || die "$1 isn't installed. Installed: $(installed_tools | tr '\n' ' ')"
+         contains "${ids}" "$1" || ids="${ids} $1" ;;
+    esac
+    shift
+  done
+  if [ -n "${all}" ]; then ids=" $(installed_tools | tr '\n' ' ')"; fi
+  [ -n "${ids}" ] || [ -n "${all}" ] || die "Name the tools to remove, or use --all. Installed: $(installed_tools | tr '\n' ' ')"
+  if [ -f "${MARKER}" ]; then had_marker=1; fi
+
+  # Will any Hammerspoon tool be left? If not, the hub goes, and Hammerspoon too if it was ours.
+  remaining=""
+  for id in $(installed_tools hammerspoon); do contains "${ids}" "${id}" || remaining="${remaining} ${id}"; done
+  # (--all also retries removing a Hammerspoon that Vibe Toolkit installed, if that failed before.)
+  if [ -z "${remaining}" ] && { [ -f "${ROOT}/hub.lua" ] || { [ -n "${all}" ] && [ -n "${had_marker}" ]; }; }; then
+    hs_gone=1
+    # Ask the running hub to take Hammerspoon out of your login items first.
+    if [ -n "${had_marker}" ] && hs_running; then open -g "hammerspoon://vibe-toolkit-autolaunch-off" || true; sleep 1; fi
+  fi
+
+  hs_stop
+  trap restart_hammerspoon EXIT
+  for id in ${ids}; do
+    say "Removing $(name_of "${id}")…"
+    kind=$(conf "${ROOT}/tools/${id}/tool.conf" kind)
+    if [ "${kind}" = app ]; then
+      uninstall_app_tool "${id}"
+    else
+      prefixes="${prefixes} ${id}:$(conf "${ROOT}/tools/${id}/tool.conf" settings)"
+      uninstall_hs_tool "${id}"
+    fi
+  done
+  if [ -n "${hs_gone}" ]; then
+    say "Removing Vibe Toolkit's menu (no tool needs it any more)…"
+    remove_hub
+  fi
+  # The command goes with the last tool, unless Hammerspoon couldn't be removed: then it stays, so
+  # `vibe-toolkit uninstall --all` can try again.
+  if [ -z "$(installed_tools)" ] && [ ! -f "${MARKER}" ]; then remove_command; fi
+  if [ -z "${hs_gone}" ] && [ -f "${ROOT}/hub.lua" ]; then hs_start_and_wait || true; fi
+  trap - EXIT
+  restart_hammerspoon  # yours (or one that couldn't be removed): leave it running
+
+  say ""
+  for r in ${prefixes}; do
+    id=${r%%:*}; prefix=${r#*:}
+    check "$(name_of "${id}"): its files are gone" "[ ! -e \"${ROOT}/tools/${id}\" ] && [ ! -e \"${ROOT}/config/${id}.lua\" ]"
+    check "$(name_of "${id}"): its settings are gone" "[ -z \"\$(settings_matching 'vibeToolkit.${id}.*')\" ] && { [ -z '${prefix}' ] || [ -z \"\$(settings_matching '${prefix}*')\" ]; }"
+  done
+  if [ -n "${hs_gone}" ]; then
+    check "Vibe Toolkit's menu is gone (its lines in ~/.hammerspoon/init.lua and its settings)" \
+      "[ ! -e \"${ROOT}/hub.lua\" ] && ! grep -q -- '-- vibe-toolkit\$' \"${HS}/init.lua\" 2>/dev/null && [ -z \"\$(settings_matching 'vibeToolkit.*')\" ]"
+    if [ -n "${had_marker}" ]; then check "Hammerspoon is removed" "[ ! -d \"${HSAPP}\" ]"; fi
+  elif [ -f "${ROOT}/hub.lua" ]; then
+    check "Vibe Toolkit reloaded without it" "[ -n \"\$(setting vibeToolkit.loadedAt)\" ]"
+  fi
+  if [ ! -d "${ROOT}" ]; then check "The vibe-toolkit command and its folder are gone" "[ ! -e \"${ROOT}\" ]"; fi
+  say ""
+  if [ -n "${CHECKS_OK}" ]; then
+    say "Done: completely removed."
+    if is_mac; then osascript -e 'display notification "Completely removed." with title "Vibe Toolkit"' >/dev/null 2>&1 || true; fi
+  else
+    say "Some items are still there (✗ above). Run the same command again, or remove them by hand."
+    return 1
+  fi
+}
+
+# ---------- status ----------
+cmd_status() {
+  local id v avail st hub ids
+  hub=$(hub_version "${ROOT}/hub.lua")
+  if [ -n "${hub}" ]; then say "Vibe Toolkit ${hub}$( [ -n "${PKG}" ] && printf ' (from %s)' "${PKG}" )"
+  else say "Vibe Toolkit's menu isn't installed$( [ -n "${PKG}" ] && printf ' (this copy: %s)' "${PKG}" )."; fi
+  say ""
+  printf '  %-20s %-10s %-10s %s\n' "Tool" "Installed" "Available" "State"
+  ids=$( { installed_tools; legacy_tools; if [ -n "${PKG}" ]; then pkg_tools; fi; } | sort -u)
+  for id in ${ids}; do
+    v=$(installed_version "${id}"); avail="-"
+    if [ -n "${PKG}" ] && [ -f "${PKG}/tools/${id}/CHANGELOG.md" ]; then avail=$(available_version "${id}"); fi
+    if [ -z "${v}" ]; then st="not installed"
+    elif [ ! -f "${ROOT}/tools/${id}/tool.conf" ]; then st="installed the old way: run vibe-toolkit install"
+    elif [ "$(conf "${ROOT}/tools/${id}/tool.conf" kind)" = app ]; then st="runs on its own (its own menu bar icon)"
+    else st=$(tool_state "${id}"); fi
+    if [ "${avail}" != "-" ] && [ -n "${v}" ] && [ "${v}" != "${avail}" ]; then st="${st} (update available)"; fi
+    printf '  %-20s %-10s %-10s %s\n' "$(name_of "${id}")" "${v:--}" "${avail}" "${st}"
+  done
+  [ -n "${hub}" ] || return 0
+  say ""
+  if hs_running; then say "  ✓ Hammerspoon is running"; else say "  ✗ Hammerspoon isn't running: open -a Hammerspoon"; fi
+  case "$(setting vibeToolkit.accessibility)" in
+    1) say "  ✓ Hammerspoon has Accessibility permission" ;;
+    0) say "  ✗ Hammerspoon needs Accessibility permission: System Settings → Privacy & Security → Accessibility" ;;
+  esac
+}
+
+# ---------- sharing ----------
+cmd_share() {
+  from_pkg share "$@"
+  local out="${PKG}/share" name="vibe-toolkit" zip id build
+  zip="${name}-$(date +%Y-%m-%d).zip"
+  # App tools go in already built: the person you send it to may not have Xcode's tools.
+  for id in $(pkg_tools); do
+    if [ "$(kind_of "${id}")" = app ]; then
+      if is_mac; then
+        build=$(conf "${PKG}/tools/${id}/tool.conf" build)
+        say "Building $(name_of "${id}")…"; bash "${PKG}/tools/${id}/${build}" >/dev/null
+      else
+        say "Note: $(name_of "${id}") can only be built on a Mac, so this zip can't install it."
+      fi
+    fi
+  done
+  rm -rf "${out}"; mkdir -p "${out}/${name}"
+  cp "${PKG}/vibe-toolkit" "${PKG}/README.md" "${PKG}/CHANGELOG.md" "${out}/${name}/"
+  cp -R "${PKG}/hub" "${PKG}/tools" "${out}/${name}/"
+  rm -rf "${out}/${name}"/hub/test "${out}/${name}"/tools/*/test
+  find "${out}/${name}" -name .DS_Store -delete
+  if command -v ditto >/dev/null 2>&1; then
+    (cd "${out}" && ditto -c -k --norsrc --noextattr --keepParent "${name}" "${zip}")
+  else
+    (cd "${out}" && python3 -c "import shutil, sys; shutil.make_archive(sys.argv[1][:-4], 'zip', '.', sys.argv[2])" "${zip}" "${name}")
+  fi
+  rm -rf "${out:?}/${name}"
+  say "Built ${out}/${zip}"
+  say "They unzip it and run: bash vibe-toolkit/vibe-toolkit install"
+  if is_mac; then open -R "${out}/${zip}"; fi
+}
+
+case "${1:-status}" in
+  status) shift || true; cmd_status ;;
+  install) shift; cmd_install "$@" ;;
+  update) shift; cmd_update "$@" ;;
+  uninstall|remove) shift; cmd_uninstall "$@" ;;
+  share) shift; cmd_share "$@" ;;
+  -h|--help|help) sed -n '2,9p' "${SELF}" | sed 's/^# \{0,1\}//' ;;
+  *) die "Unknown command $1. Try: vibe-toolkit help" ;;
+esac
