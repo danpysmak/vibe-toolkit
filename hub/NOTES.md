@@ -80,10 +80,12 @@ Tools keep their own keys under their own prefix (`typingNag.*`).
 - **When Accessibility gets turned on, the hub reloads Hammerspoon**, because key watchers created
   without it don't start working by themselves.
 - **Menu row icons are centred in an 18×16 box** so the names line up whatever each icon's width.
-- **The hub's icon is the `wrench.and.screwdriver` SF Symbol** (2026-12-01), drawn on the Mac
-  into `icons/` (alternatives on the sheet: `hammer`, `wand.and.stars`, `sparkles`,
-  `square.grid.2x2`, `slider.horizontal.3`). Without `icons/on.png` it would show "VT" as text,
-  which is only for development. Telegram Mic Fix's tuning fork is drawn too, for 1.5.
+- **The hub's icon is the `duffle.bag` SF Symbol** (the owner's pick on 2026-12-02: "kind of
+  funny"), drawn on the Mac into `icons/`. macOS has no toolbox symbol; the other options were
+  `latch.2.case`, `case`, `briefcase`, `wrench.and.screwdriver` (the first pick), `hammer`,
+  `puzzlepiece.extension` and more (`swift lib/make_icons.swift --sheet …`). Without
+  `icons/on.png` it would show "VT" as text, which is only for development. Telegram Mic Fix's
+  tuning fork is drawn too, for 1.5.
 - **The dot is drawn into the icon image** (like Typing Nag's count), not set as a title, so macOS
   pads it like every other icon.
 

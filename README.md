@@ -47,7 +47,7 @@ until it's done.
 ## The menu bar
 
 ```
- [toolkit] [mic 3]                      ← the Vibe Toolkit icon, plus any tool you pin
+ [bag] [mic 3]                          ← the Vibe Toolkit icon (a duffle bag), plus any tool you pin
 
  ┌───────────────────────────────────────┐
  │ [cursor] Language Fix · Off            ▸ │  ← a row says its state only when it isn't on
