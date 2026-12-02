@@ -1,6 +1,6 @@
 -- __NAME__: <what it does, in one line>.
 -- A Vibe Toolkit tool: the hub loads it, turns it on and off, and shows its menu.
--- Your settings go in ~/.hammerspoon/vibe-toolkit/config/__ID__.lua (menu → Edit Settings…).
+-- Your settings go in ~/.hammerspoon/vibe-toolkit/config/__ID__.lua (the common ones belong in its menu).
 local ctx = ...  -- from the hub: id, name, version, dir (this folder), config (your settings), refresh()
 local cfg = {
   -- option = default,  -- what it does
@@ -23,7 +23,8 @@ function M.status() -- optional: grey line(s) at the top of its menu
   return { "Ready" }
 end
 
--- function M.badge() return "3" end  -- optional: text drawn next to its icon when it's pinned
--- function M.menu() return { { title = "Option", fn = function() end } } end  -- optional: its own items
+-- function M.badge() return "3" end  -- optional: text drawn next to its own icon (needs pin= in tool.conf)
+-- Its settings, as menu items (saved in hs.settings under KEY, winning over the settings file):
+-- function M.menu() return { { title = "Option", checked = true, fn = function() end } } end
 
 return M

@@ -2,7 +2,7 @@
 -- one (ghbdtn → привет, руддщ → hello). The keyboard switches to that language too.
 -- A Vibe Toolkit tool: the hub loads it, turns it on and off, and shows its menu.
 -- Don't edit the installed copy: updates replace it. Your settings go in
--- ~/.hammerspoon/vibe-toolkit/config/language-fix.lua (menu → Edit Settings…), which updates never touch.
+-- ~/.hammerspoon/vibe-toolkit/config/language-fix.lua (its menu has the common ones), which updates never touch.
 --
 -- How it works: ⌘C the selection, convert it, ⌘V the result, then put your clipboard back.
 -- Copy and paste work in every app, so it doesn't depend on the app supporting macOS Services.

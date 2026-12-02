@@ -13,7 +13,9 @@ vibe-toolkit install telegram-mic-fix
 From a clone of the repo this builds the app and the driver first, which needs Xcode or its
 Command Line Tools. A Vibe Toolkit zip made on a Mac has them built already.
 
-It has its own menu bar icon for now (it isn't in the Vibe Toolkit menu yet).
+It's a row in the Vibe Toolkit menu (the duffle bag). Without Vibe Toolkit's menu (if
+Hammerspoon isn't running, or on a Mac without the other tools) it shows its own tuning fork icon
+instead, with the same items.
 
 macOS asks for your password once, to install the audio driver; sound cuts out for a second while
 it loads. The first time, macOS also asks to let Telegram Mic Fix use the microphone: click
@@ -27,10 +29,12 @@ only reinstalled (with a password prompt) when it changed.
 
 ## Turning it off and removing it
 
-Everything is controlled from the **tuning fork icon in the menu bar**:
+Everything is in **Vibe Toolkit menu → Telegram Mic Fix** (or its tuning fork icon, see above):
 
 | Menu item | What it does |
 |---|---|
+| *status* | what it's doing now, e.g. "Waiting for Telegram", and whether your mic needs the fix |
+| **Pause for 1 Hour** | off for an hour, then on again by itself |
 | **Turn Off** / **Turn On** | Off: it stops switching and never opens your mic. Telegram records straight from your mic again. The setting survives restarts. |
 | **Uninstall Telegram Mic Fix…** | Removes everything below, puts your mic input back, and checks that each item is gone. A Terminal window shows each step. |
 | **Show Log** | What it did and when: every switch, every recording, every error. |

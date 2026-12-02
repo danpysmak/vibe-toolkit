@@ -60,7 +60,9 @@ freshly opened browser. Tested live in TextEdit, Chrome, Firefox, VS Code and Ze
 - **Icon: the `character.cursor.ibeam` SF Symbol** (a text cursor; 1.1), drawn on the Mac by
   `lib/make_icons.swift`. The owner picked it over `keyboard`, `globe`, `arrow.left.arrow.right` and
   `textformat.abc`. It's not
-  pinned by default: it's a shortcut, with nothing to show in the menu bar.
+  a menu bar icon option (no `pin=`): it's a shortcut, with nothing to show there.
+- **Switch Keyboard Language Too** (1.2) is the `switchLayout` setting as a menu item, saved as
+  `languageFix.switchLayout`, which wins over the settings file.
 - **Nothing selected → nothing happens**, with a "Select the text first" hint. VS Code, Cursor
   and Zed copy the whole line on ⌘C without a selection. That copy is detected by its pasteboard
   label, or for `lineCopyApps` by being a single line ending in a newline.

@@ -28,17 +28,21 @@ Also rejected: every tool keeping its own icon (10 tools = 10 icons), a personal
 (release machinery, and Homebrew isn't meant to write into `~/.hammerspoon`), SwiftBar or
 Raycast as the control surface (another app; Raycast can't run the tools).
 
-## The menu (owner's decisions, 2026-12-01)
+## The menu (owner's decisions, 2026-12-01, revised 2026-12-02)
 
-- **One hub icon.** A tool gets its own icon only when pinned (Show in Menu Bar). Pinning is
-  optional: with nothing pinned, the hub icon is the only one. Typing Nag is pinned by default
-  (`pinned=yes`), because its count is the point of it.
+- **One icon: the bag.** Every tool, Telegram Mic Fix included, is a row in it. On 2026-12-02,
+  after seeing a bag, a mic and a tuning fork in the menu bar, the owner made this firm: no tool
+  adds its own icon by default. Only a tool with something to show there gets the option (`pin=`
+  in `tool.conf`: Typing Nag's "Show Count in Menu Bar", off by default).
 - **Every tool has both Pause for 1 Hour and Turn Off.** This reopened typing-nag 1.1's "no
   indefinite pause" decision; the answer to "you'll forget it's off" is the hub icon's **dot**
   (any tool paused, off or broken). The icon is greyed out when no tool runs.
-- **Every tool's menu has the same layout:** status line(s) · Pause / Turn Off (or Resume Now /
-  Turn On) · the tool's own items · Show in Menu Bar, Edit Settings…, Uninstall <Tool>…, Version.
-  A pinned icon opens the same menu as the row.
+- **Each tool's menu fits that tool** (owner, 2026-12-02: menus don't need to be identical). What
+  every tool has: status line(s), Pause / Turn Off (or Resume Now / Turn On), Uninstall <Tool>…,
+  Version. In between, its own settings as menu items (Typing Nag: Sound, Voice Escalation, Nag
+  After; Language Fix: Switch Keyboard Language Too; Telegram Mic Fix: Show Log). The generic
+  "Edit Settings…" (which opened a Lua file) is gone; the files still work for rare options.
+  A tool's own icon, if turned on, opens the same menu as its row.
 - **Rows are quiet while on:** only "· Off", "· Paused until 15:30" or "· Didn't load" is added.
 - **Hammerspoon's own icon is hidden** (`hs.menuIcon(false)`), but only when Vibe Toolkit
   installed Hammerspoon (the marker). Its Reload and Console are under Vibe Toolkit ▸. If the hub
@@ -69,8 +73,6 @@ Tools keep their own keys under their own prefix (`typingNag.*`).
   debounced 0.5 s), then shows "Settings applied". Tools can't half-apply settings that way. A
   file that doesn't parse isn't applied: an alert gives the line. That matters with TextEdit, which
   autosaves half-typed files and turns quotes curly.
-- **Edit Settings… opens your default app for `.lua` files**, else Zed, Cursor or VS Code, and
-  TextEdit only last (each `open` that fails tries the next).
 - **Hammerspoon's icon line comes first in `init.lua`** (`hs.menuIcon(true)`, only when Vibe
   Toolkit installed Hammerspoon), and the hub hides the icon once it's up. If anything in
   `init.lua` fails before the hub loads, the icon stays visible.
@@ -84,19 +86,36 @@ Tools keep their own keys under their own prefix (`typingNag.*`).
   funny"), drawn on the Mac into `icons/`. macOS has no toolbox symbol; the other options were
   `latch.2.case`, `case`, `briefcase`, `wrench.and.screwdriver` (the first pick), `hammer`,
   `puzzlepiece.extension` and more (`swift lib/make_icons.swift --sheet …`). Without
-  `icons/on.png` it would show "VT" as text, which is only for development. Telegram Mic Fix's
-  tuning fork is drawn too, for 1.5.
+  `icons/on.png` it would show "VT" as text, which is only for development.
 - **The dot is drawn into the icon image** (like Typing Nag's count), not set as a title, so macOS
   pads it like every other icon.
 
-## Not done yet
+## App tools (Telegram Mic Fix)
 
-- **App tools in the hub.** `kind=app` tools are installed and listed by `vibe-toolkit`, but the
-  hub skips them. Plan for telegram-mic-fix 1.5: a `--set-enabled on|off` flag, a distributed
-  notification when its state changes, and hiding its own icon only while the hub is running (so
-  it's never invisible if Hammerspoon quits).
-- Nothing here has run on the real Mac yet: menus, icon spacing, the dot, Terminal commands and
-  hiding Hammerspoon's icon are tested only against the strict stub.
+An app tool is its own app, not code in Hammerspoon. The hub shows and controls it through
+distributed notifications named after `control=` in its `tool.conf`:
+- **Hub → app:** `<control>.command` {action = on | off | status | showLog | allowMic}.
+- **App → hub:** `<control>.state` {enabled = "1"/"0", micAllowed, lines (its status, one per
+  line), version}, whenever that changes and in answer to any command.
+- **Heartbeat:** `local.vibe-toolkit.hub` {showing = "telegram-mic-fix,…"} every 20 s (the first
+  one 3 s after load, so a reload doesn't make icons blink). The app hides its own icon only while
+  the latest heartbeat (under a minute old) names it. If Hammerspoon quits, or the hub can't see
+  the app, the app's icon comes back: it never runs unseen.
+- **The app is the truth about on/off.** At load the hub only asks; it never pushes a state, so
+  a reload can't undo what you did in the app's own menu. Turning it on in the app ends a pause
+  in the hub; turning it off shows as Off. Pause for 1 Hour is the hub's: it sends off, then on.
+  An answer that was already on its way when the hub sent a command (within 3 s, and not matching
+  it) is ignored.
+- An app tool is listed only once it has answered, so an older app (Telegram Mic Fix 1.4) or one
+  that isn't running never leaves a dead row.
+- `vibe-toolkit` installs app tools while Hammerspoon is stopped, so the hub finds them as it
+  loads, and copies `files=` (the icons) for their row.
+
+## Not tested on the real Mac yet
+
+Vibe Toolkit 1.0 runs on the Conductor Mac (2026-12-02). The 1.1 changes (app tools in the hub,
+menus per tool) are tested only against the strict stub, and the app's Swift was only
+type-checked on the Mac.
 
 ## Testing
 

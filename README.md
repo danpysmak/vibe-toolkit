@@ -18,14 +18,14 @@ line: it moves them in, keeping your settings.
 
 | Tool | What it fixes | How it works | Version |
 |---|---|---|---|
-| [**Typing Nag**](tools/typing-nag/) | I hand-type long sentences instead of dictating | Plays a sound (a club bonk by default) once you hand-type 60+ characters in one go. Short text never triggers it. Its own menu bar icon shows today's count. | 1.5 |
-| [**Language Fix**](tools/language-fix/) | Text typed with the keyboard set to the wrong language (`ghbdtn` instead of `привет`) | Select the text and press **⌘'**. It's retyped in the other language (English ⇄ Russian), and the keyboard switches to it too. | 1.1 |
-| [**Telegram Mic Fix**](tools/telegram-mic-fix/) | Telegram voice messages recorded with the JOUNIVO USB mic sound like Donald Duck | While Telegram is the active app, it routes the mic through a virtual 48 kHz mic. Nothing changes in any other app. | 1.4 |
+| [**Typing Nag**](tools/typing-nag/) | I hand-type long sentences instead of dictating | Plays a sound (a club bonk by default) once you hand-type 60+ characters in one go. Short text never triggers it. | 1.6 |
+| [**Language Fix**](tools/language-fix/) | Text typed with the keyboard set to the wrong language (`ghbdtn` instead of `привет`) | Select the text and press **⌘'**. It's retyped in the other language (English ⇄ Russian), and the keyboard switches to it too. | 1.2 |
+| [**Telegram Mic Fix**](tools/telegram-mic-fix/) | Telegram voice messages recorded with the JOUNIVO USB mic sound like Donald Duck | While Telegram is the active app, it routes the mic through a virtual 48 kHz mic. Nothing changes in any other app. | 1.5 |
 
 | Tool | Runs as | Needs |
 |---|---|---|
 | Typing Nag, Language Fix | a tool inside the Vibe Toolkit hub, in [Hammerspoon](https://www.hammerspoon.org) | Homebrew (Hammerspoon is installed if missing) + Accessibility permission for Hammerspoon |
-| Telegram Mic Fix | its own menu bar app + an audio driver (patched [BlackHole](https://github.com/ExistentialAudio/BlackHole)); not in the hub's menu yet | macOS 15+, Xcode Command Line Tools to build, your password once, microphone permission |
+| Telegram Mic Fix | its own app + an audio driver (patched [BlackHole](https://github.com/ExistentialAudio/BlackHole)), shown and controlled in the Vibe Toolkit menu | macOS 15+, Xcode Command Line Tools to build, your password once, microphone permission |
 
 Each tool's own README explains what it does and its settings. Its `NOTES.md` covers why it's
 built the way it is, what was tried and rejected, and known issues.
@@ -46,33 +46,43 @@ until it's done.
 
 ## The menu bar
 
-```
- [bag] [mic 3]                          ← the Vibe Toolkit icon (a duffle bag), plus any tool you pin
+One icon, a duffle bag, holds every tool:
 
- ┌───────────────────────────────────────┐
+```
+ [bag]                                     ← the only icon
+
+ ┌──────────────────────────────────────────┐
  │ [cursor] Language Fix · Off            ▸ │  ← a row says its state only when it isn't on
- │ [mic]   Typing Nag                  ▸ │
- ├───────────────────────────────────────┤
- │ Pause All for 1 Hour                  │
- │ Vibe Toolkit                        ▸ │  ← Update…, Status…, Reload, Hammerspoon Console,
- └───────────────────────────────────────┘     Uninstall Vibe Toolkit…, Version
+ │ [fork]   Telegram Mic Fix              ▸ │
+ │ [mic]    Typing Nag                    ▸ │
+ ├──────────────────────────────────────────┤
+ │ Pause All for 1 Hour                     │
+ │ Vibe Toolkit                           ▸ │  ← Update…, Status…, Reload, Hammerspoon Console,
+ └──────────────────────────────────────────┘     Uninstall Vibe Toolkit…, Version
 ```
 
-Every tool's menu has the same layout:
+Each tool's menu has what it's doing, Pause for 1 Hour and Turn Off, **that tool's own settings**,
+and Uninstall:
 
 ```
- Typing Nag ▸
-   3 nags today                    ← what it's doing
-   Pause for 1 Hour                ← comes back on by itself
-   Turn Off                        ← until you turn it on
-   Sound ▸, Voice Escalation       ← the tool's own options
-   Show in Menu Bar                ← its own icon too (Typing Nag: on by default)
-   Edit Settings…                  ← saving the file applies it
+ Typing Nag ▸                    Language Fix ▸                       Telegram Mic Fix ▸
+   3 nags today                    Select text, then press ⌘'           Waiting for Telegram
+   Pause for 1 Hour                Pause for 1 Hour                     JOUNIVO USB: needs the fix…
+   Turn Off                        Turn Off                             Pause for 1 Hour
+   Sound ▸                         Switch Keyboard Language Too ✓       Turn Off
+   Voice Escalation (Zarvox) ✓     Uninstall Language Fix…              Show Log
+   Nag After ▸ (40/60/80/120)      Version 1.2                          Uninstall Telegram Mic Fix…
+   Show Count in Menu Bar                                               Version 1.5
    Uninstall Typing Nag…
-   Version 1.5
+   Version 1.6
 ```
 
-- **Pinning is optional.** With nothing pinned, the Vibe Toolkit icon is the only one.
+- **Only the bag, unless you ask.** Typing Nag can also show its own icon with today's count
+  (Show Count in Menu Bar); it's off by default. Telegram Mic Fix shows its tuning fork only if
+  the Vibe Toolkit menu isn't running, so it's never running unseen.
+- Rarely changed options (Typing Nag's messages, apps to ignore, Language Fix's shortcut) live in
+  each tool's settings file in `~/.hammerspoon/vibe-toolkit/config/`; saving it applies it. Or
+  just ask Claude to change them.
 - A **dot** on the Vibe Toolkit icon means a tool is paused, off or didn't load. **Greyed out**
   means no tool is running.
 - A tool that fails to load says so in its row, with the reason. The other tools keep working.
@@ -109,15 +119,15 @@ checks.
 | Hammerspoon | `/Applications/Hammerspoon.app` + a `.vibe-toolkit-installed-hammerspoon` marker, but only if Vibe Toolkit installed it | Accessibility permission; Hammerspoon's menu bar icon hidden (only if Vibe Toolkit installed it) |
 | Typing Nag | `tools/typing-nag/` and `config/typing-nag.lua` in the folder above | `typingNag.*` keys in Hammerspoon's settings |
 | Language Fix | `tools/language-fix/` and `config/language-fix.lua` | `languageFix.*` keys (none so far) |
-| Telegram Mic Fix | `~/Applications/Telegram Mic Fix.app`, `~/Library/LaunchAgents/local.telegram-mic-fix.plist`, `/Library/Audio/Plug-Ins/HAL/TelegramMicFix.driver`, `~/Library/Preferences/local.telegram-mic-fix.plist`, `~/Library/Logs/Telegram Mic Fix.log`; `tools/telegram-mic-fix/tool.conf` in the folder above | Microphone permission |
+| Telegram Mic Fix | `~/Applications/Telegram Mic Fix.app`, `~/Library/LaunchAgents/local.telegram-mic-fix.plist`, `/Library/Audio/Plug-Ins/HAL/TelegramMicFix.driver`, `~/Library/Preferences/local.telegram-mic-fix.plist`, `~/Library/Logs/Telegram Mic Fix.log`; `tools/telegram-mic-fix/` (its record and icon) in the folder above | Microphone permission |
 
 ## Rules every tool follows
 
 1. **It only does its own job.** A tool never changes how the rest of the Mac behaves, even when
    that looks like a helpful extra.
 2. **It's always visible and easy to switch off.** Every tool has a row in the Vibe Toolkit menu
-   (or, for now, Telegram Mic Fix's own icon) with Pause, Turn Off and Uninstall, and the uninstall
-   removes everything it added. Nothing is left running unnoticed.
+   with Pause, Turn Off and Uninstall, and the uninstall removes everything it added. Nothing is
+   left running unnoticed.
 3. **One command installs, updates and reinstalls.** Your settings live in files that updates
    never overwrite.
 4. **The version comes from `CHANGELOG.md`.** The first `## x.y — date` heading is the version.

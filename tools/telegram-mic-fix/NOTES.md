@@ -4,9 +4,12 @@ What the code doesn't tell you. User-facing docs, including the full list of wha
 are in `README.md`. The full build chats are `../../docs/history/04-*` and `05-*`.
 
 **In Vibe Toolkit** it's an app tool (`kind=app` in `tool.conf`): `vibe-toolkit` runs its
-`package.sh` and `install.sh`/`uninstall.sh` and records it, but the hub doesn't list it yet, so it
-keeps its own icon. Bringing it into the hub is planned for 1.5 (see `../../hub/NOTES.md` → Not
-done yet), together with checking the quarantine fix on a Mac (`../../BACKLOG.md`).
+`package.sh` and `install.sh`/`uninstall.sh` and records it. Since 1.5 the Vibe Toolkit menu shows
+and controls it through distributed notifications (`local.telegram-mic-fix.command` / `.state`,
+the "Vibe Toolkit" section of `main.swift`; the protocol is in `../../hub/NOTES.md` → App tools).
+Its own tuning fork icon is hidden only while the hub's heartbeat names it, so without the hub it
+behaves exactly like 1.4. On/off stays the app's own setting (`enabled`), so it's the same in its
+own menu and in the hub's. Still to check on a Mac: the quarantine fix (`../../BACKLOG.md`).
 
 ## The boundary (the owner's hard rule)
 

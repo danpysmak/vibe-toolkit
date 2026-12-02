@@ -1,7 +1,7 @@
 -- Typing Nag: a sound and an on-screen nudge when you hand-type a long burst of text.
 -- A Vibe Toolkit tool: the hub loads it, turns it on and off, and shows its menu and icon.
 -- Don't edit the installed copy: updates replace it. Your settings go in
--- ~/.hammerspoon/vibe-toolkit/config/typing-nag.lua (menu → Edit Settings…), which updates never touch.
+-- ~/.hammerspoon/vibe-toolkit/config/typing-nag.lua (its menu has the common ones), which updates never touch.
 local ctx = ...
 local cfg = {
   threshold   = 60,     -- characters in one burst before the first nag (~10 words)
