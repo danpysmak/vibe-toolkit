@@ -1,0 +1,100 @@
+# look-away: maintainer notes
+
+What the code doesn't tell you. User-facing docs are in `README.md`. How Vibe Toolkit loads and
+controls it is in `../../hub/NOTES.md`.
+
+## Why it exists
+
+The owner wanted a clean reminder to follow the 20-20-20 rule (every 20 minutes, look at
+something 20 feet away for 20 seconds), with the focus on UX: something seen many times a day,
+so it has to be minimal and beautiful. The design below was proposed with mockups on 2026-12-03
+and approved as is ("I'm in love with this"). Don't change how it looks or behaves without asking.
+
+## The design (approved 2026-12-03)
+
+The idea: **the screen gets quiet instead of asking for attention**, so your eyes go elsewhere.
+
+- **The dusk:** every display is covered by one canvas, a deep blue-black (`r .03, g .035, b .05`)
+  with a radial gradient: alpha .985 in the middle to .94 at the corners (stops .985, .975, .955,
+  .945, .94, evenly spaced). Your work stays faintly visible, so the Mac never looks frozen, but
+  nothing behind the message competes with it.
+- **The message:** "Look out the window", system font, 32 pt, white at .93, centred. The owner's
+  own words ("remind me to look in the window"); friends without a window can change it.
+- **The horizon line** (the countdown): 220 × 2 pt, 30 pt under the message, a white .10 track
+  with a white .62 line that shortens from both ends toward the centre over the 20 seconds. It
+  starts once the fade-in is done.
+- **"Esc to skip":** 13 pt, white .34, 72 pt above the bottom edge. Hidden until you touch the
+  keyboard or mouse during a break (progressive disclosure: it shows exactly when you'd want to
+  skip). Input in the break's first second doesn't count (the click on Take a Break Now).
+- **Timing:** fade in 2 s, the break 20 s, fade out 1 s with the chime; Esc fades out in 0.4 s
+  without the chime.
+- **The start is visual, the end is a sound:** you're looking at the screen when a break starts,
+  and out the window when it ends. The chime (`make_sound.py`) is two soft mallet notes rising a
+  fifth, C5 then G5, about -6 dBFS, played at volume 0.6: a cue, not an alert.
+- No buttons, no numbers, no icon in the break; no stats or streaks; no snooze.
+
+The mockups were HTML rendered in the sandbox with Inter standing in for the system font
+(`.context/` of that session, not kept). The numbers above are the spec.
+
+### Rejected while designing
+
+- **A notification banner:** easy to ignore, looks like every other notification, can't show the
+  20 seconds.
+- **A full-screen blocker with buttons** (the usual break apps): heavy; people turn those off
+  within a week.
+- **A small pill at the top of the screen:** polite, but you keep looking at the screen.
+- **A countdown ring:** tried first in the mockup; a thin partial ring reads as a loading spinner.
+  Counting-down numbers feel like pressure.
+
+## When a break comes
+
+- A 1 s tick. `due` is 20 minutes after the last break, the start, or coming back.
+- **Away:** `hs.host.idleTime()` ≥ 5 min restarts the cycle on every tick while you're away, so the
+  20 minutes start when you're back. A `hs.caffeinate.watcher` does the same on lock, display
+  sleep, system sleep, screensaver and fast user switching, and on the matching wake/unlock (the
+  clock jumps during sleep, and idle time after waking is small, so without this a break would
+  fire right after wake). Lock/sleep also ends a break that's showing, without the chime.
+- **Typing:** a due break waits until `idleTime() ≥ 2` s, for at most 60 s. Idle time includes the
+  mouse, so steady mouse work also hits the 60 s cap.
+- **Video calls:** any camera with `hs.camera:isInUse()` holds a due break, with no cap. Only the
+  camera, **not the mic**: Telegram Mic Fix keeps the mic open whenever Telegram is in front, and
+  dictation (Wispr Flow) uses it, so a mic check would hold breaks back for no reason. Known gap:
+  sharing your screen with the camera off shows the dusk to others; Esc ends it. `waitForCamera =
+  false` turns the check off.
+- Known limit: a long movie where nothing is touched for 5 minutes counts as away, so no breaks
+  during it.
+- No pause (only Typing Nag pauses, owner's rule of 2026-12-03); Turn Off is there.
+
+## How it's drawn
+
+- Three canvases per display: the dusk with the message (static, drawn once), the horizon line
+  (its own 220 × 2 canvas, the only thing redrawn: 30 times a second, so a full-screen canvas is
+  never redrawn per frame) and the hint (its own canvas, so `show(0.4)` fades it in).
+- Level `overlay` (above the menu bar and Dock), behaviours `canJoinAllSpaces`, `stationary`,
+  `fullScreenAuxiliary` (every Space, over full-screen apps, unaffected by Mission Control).
+- **Clicks go through:** a canvas with no mouse callback ignores the mouse, so nothing here sets
+  one. Keep it that way.
+- Rectangles set `action = "fill"`: the default is stroke-and-fill, which would outline the
+  horizon line in black.
+- **Esc** is an `hs.hotkey` created at load and enabled only while a break shows, so Esc belongs to
+  your apps the rest of the time. While a break shows, Esc goes to Look Away, not the app in
+  front. Hotkeys don't need Accessibility, so neither does Look Away.
+- The API was checked against the docs bundled with Hammerspoon 1.1.1 on the Conductor Mac
+  (2026-12-03): fades, levels, behaviours, gradients (stops evenly spaced), default text font (the
+  system font), `hs.host.idleTime`, `hs.camera:isInUse`, the caffeinate constants.
+
+## Testing status
+
+- `lua tools/look-away/test/test.lua` (70 checks, on the strict stub, which now models
+  `hs.host`, `hs.camera`, `hs.caffeinate.watcher`, `hs.screen` and canvas show/hide/fades/levels
+  with every element attribute checked): the 20 minutes, waiting for a pause and its cap, the
+  camera, away and back, lock/sleep/wake, what's drawn and where, the horizon line, the hint, Esc,
+  the chime, two displays, Turn Off, the settings file.
+- **Not yet seen on a real Mac** (as of 1.0): how the dusk and the fades look, the canvas over
+  full-screen apps and on a second display, clicks passing through, Esc, and `hs.camera` during a
+  real call. Take a Break Now is the quick way to check.
+
+## Ideas not built
+
+- Breaks during passive video (a long movie): would need to tell watching from being away.
+- Holding breaks while the screen is shared (macOS has no simple API for it).

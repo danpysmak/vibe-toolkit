@@ -5,6 +5,9 @@ fix and get an OK before building it or installing it on the Mac.
 
 ## Next
 
+- [ ] **Look Away 1.0 on a real Mac** (new 2026-12-03, tested only on the simulator): how the dusk
+  and fades look, over a full-screen app, on a second display, clicks passing through, Esc, and
+  that a video call holds a break (`hs.camera`). Take a Break Now is the quick way to check.
 - [ ] **Install on the other Mac** (the owner runs the Install line from `README.md`): moves
   typing-nag 1.4, layout-fix 1.0 (as Language Fix) and telegram-mic-fix 1.4 in. The Conductor Mac
   has run Vibe Toolkit 1.1 since 2026-12-02.

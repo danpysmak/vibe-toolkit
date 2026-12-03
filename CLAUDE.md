@@ -160,7 +160,7 @@ already there (in `/Applications`, `~/Applications` or Homebrew) is never marked
 clean load (`defaults read org.hammerspoon.Hammerspoon vibeToolkit.loadedAt`).
 
 **Menu bar icons:** monochrome template images based on SF Symbols, distinct per tool
-(typing-nag = `music.mic`, telegram-mic-fix = `tuningfork`), greyed out when off. No emoji
+(typing-nag = `music.mic`, telegram-mic-fix = `tuningfork`, look-away = `binoculars`), greyed out when off. No emoji
 icons. Check spacing against neighbouring icons: no extra padding, and draw a count into the
 image rather than setting it as a title (the hub does this for `badge()`). Hammerspoon can't
 load SF Symbols by name, so render them to PNG on a Mac: `swift lib/make_icons.swift <symbol>
