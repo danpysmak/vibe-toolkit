@@ -4,6 +4,9 @@ Vibe Toolkit itself: the hub (its menu bar icon) and the `vibe-toolkit` command.
 own `CHANGELOG.md` in `tools/<tool>/`. To ship a new version, add a section at the top: the first
 `## ` heading is the version, and its bullets are what the installer prints as "What's new".
 
+## 1.3 — 2026-12-03
+- Updating Telegram Mic Fix no longer fills the window with compiler warnings while it rebuilds: you see them only if the build fails.
+
 ## 1.2 — 2026-12-03
 - Things you use often sit right under their tool in the Vibe Toolkit menu, indented, instead of a submenu away: Typing Nag's Pause for 1 Hour.
 - Only Typing Nag can be paused; the other tools have Turn Off. Pause All and Resume All are gone.

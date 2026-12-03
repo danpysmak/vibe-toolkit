@@ -33,7 +33,7 @@ Everything is in **Vibe Toolkit menu → Telegram Mic Fix** (or its tuning fork 
 
 | Menu item | What it does |
 |---|---|
-| *status* | what it's doing now, e.g. "Waiting for Telegram", and whether your mic needs the fix |
+| *status* | what it's doing now: "Not needed with MacBook Air Microphone" with a mic Telegram handles itself; with the JOUNIVO, "Waiting for Telegram" (or "Telegram will record through the fix" while Telegram is in front) and "JOUNIVO USB: needs the fix" |
 | **Turn Off** / **Turn On** | Off: it stops switching and never opens your mic. Telegram records straight from your mic again. The setting survives restarts. |
 | **Uninstall Telegram Mic Fix…** | Removes everything below, puts your mic input back, and checks that each item is gone. A Terminal window shows each step. |
 | **Show Log** | What it did and when: every switch, every recording, every error. |

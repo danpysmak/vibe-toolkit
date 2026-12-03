@@ -538,6 +538,9 @@ final class Controller: NSObject, NSMenuDelegate {
             log("the input is now \(CA.name(current)), changed by macOS or by hand while Telegram Mic Fix was switched in")
         }
 
+        // Why the last switch didn't happen only matters while Telegram is in front: an old reason
+        // would contradict the mic you're using now.
+        if !inTelegram { note = "" }
         guard enabled, inTelegram, let f = fix else { return }
         let name = CA.name(current)
         guard CA.hasInput(current), CA.telegramGetsWrong(current) else {
@@ -545,7 +548,7 @@ final class Controller: NSObject, NSMenuDelegate {
             return
         }
         guard micAllowed else { leaveInput("Needs microphone access"); return }
-        guard feed != nil else { leaveInput("Driver is incomplete: run install.sh again"); return }
+        guard feed != nil else { leaveInput("Driver is incomplete: reinstall it with vibe-toolkit"); return }
         let ignore = ignoredRecorders()
         let busy = CA.recorders(on: current).filter { r in !ignore.contains { r.bundle.hasPrefix($0) } }
         if !busy.isEmpty {
@@ -711,25 +714,29 @@ final class Controller: NSObject, NSMenuDelegate {
 
     func statusLines() -> [String] {
         guard enabled else { return ["Telegram records straight from your mic"] }
-        guard let f = fix else { return ["Its audio driver isn't loaded", "Run install.sh again to fix it"] }
+        guard let f = fix else { return ["Its audio driver isn't loaded", "Reinstall it: vibe-toolkit install telegram-mic-fix"] }
+        // The mic Telegram would record from: the one we switched away from, or the current input.
+        let current = CA.defaultInput
+        let mic = (switched && current == f ? sourceUID.flatMap { CA.device(uid: $0) } : nil) ?? current
+        let micKnown = mic != f && mic != 0
+        // A mic Telegram handles itself (the MacBook's own, AirPods): one line says so.
+        if micKnown, !CA.telegramGetsWrong(mic), !bridge.running {
+            return ["Not needed with \(CA.name(mic))"]
+        }
         var lines: [String] = []
         if bridge.running {
             let who = appNames(CA.recorders(on: f))
             lines.append(who.isEmpty ? "Recording just stopped: closing your mic"
                                      : "Passing \(bridge.sourceName) to \(who) at 48 kHz")
-        } else if switched && CA.defaultInput == f {
-            lines.append("Telegram is active and will record through the fix")
+        } else if switched && current == f {
+            lines.append("Telegram will record through the fix")
         } else if !note.isEmpty {
             lines.append(note)
         } else {
             lines.append("Waiting for Telegram")
         }
         if !micAllowed { lines.append("Needs microphone access to work") }
-        let current = CA.defaultInput
-        let mic = (switched && current == f ? sourceUID.flatMap { CA.device(uid: $0) } : nil) ?? current
-        if mic != f, mic != 0 {
-            lines.append("\(CA.name(mic)): " + (CA.telegramGetsWrong(mic) ? "needs the fix in Telegram" : "Telegram handles it"))
-        }
+        if micKnown, CA.telegramGetsWrong(mic) { lines.append("\(CA.name(mic)): needs the fix") }
         return lines
     }
 
