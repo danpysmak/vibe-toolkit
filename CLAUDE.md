@@ -5,6 +5,10 @@ one package (the `vibe-toolkit` command and one menu bar hub). Start with `READM
 the menu, the command), then `hub/NOTES.md` for how the toolkit is built, then the tool's own
 `README.md` and `NOTES.md` before changing it. Open work is in `BACKLOG.md`.
 
+This file is about building and releasing the tools. It doesn't track what's installed on any
+Mac: the owner has more than one, friends install from this public repo too, and updating is
+each user's own step.
+
 ## Working with the owner (read this first)
 
 These rules come from the chats the tools were built in. Breaking them caused real friction.
@@ -13,9 +17,9 @@ These rules come from the chats the tools were built in. Breaking them caused re
 
 - **Diagnose, then propose, then build.** For a new problem, explain what you found and the fix
   you'd build, with trade-offs, and wait for a go-ahead before implementing.
-- **Never install, update or change anything on the Mac without an explicit OK for that specific
-  change.** Describe what will change on the Mac first. This includes reinstalling a tool you
-  just fixed. A read-only check (versions, logs, file listings) is fine, but say what it reads.
+- **Don't install, update or change anything on the owner's Mac** unless they ask for that
+  specific change, and say first what will change. Updating is theirs: they run Update… when a
+  release is out. A read-only check (versions, logs, file listings) is fine; say what it reads.
 - **A tool only does its own job.** It must not change any other behaviour of the Mac. Don't
   propose system-wide "improvements" as part of a fix. Example: telegram-mic-fix handles
   Telegram only. Keeping the JOUNIVO as the input when AirPods connect was proposed and firmly
@@ -54,20 +58,15 @@ If a tool would need or touch anything like that, **say so in chat before buildi
 would touch, and how the data stays on the Mac and out of the repo. Do this even when the owner
 doesn't bring it up; they may have forgotten the repo is public.
 
-## The owner's Macs (as of 2026-11; installed state checked 2026-12-03)
+## What the tools are built for
 
-The owner has **two Macs**, and Vibe Toolkit must work the same on both (and on a friend's):
-- **The Conductor Mac** (the one `RunLocalCommand` reaches): Apple Silicon, macOS 26 (26.7.3),
-  Homebrew at `/opt/homebrew`, Xcode (so it can build Telegram Mic Fix), Hammerspoon 1.1.1 (a
-  brew cask, installed by typing-nag, so Vibe Toolkit owns it). It runs Vibe Toolkit from a
-  clone at `~/vibe-toolkit` (on `main`), since 2026-12-02; on 2026-12-03 that was **Vibe Toolkit
-  1.3**: Typing Nag 1.7, Language Fix 1.2, Telegram Mic Fix 1.6, Look Away 1.0, all in the bag;
-  Accessibility and microphone access granted. (Before 2026-12-02: only typing nag 1.1.)
-- **The other Mac** (not reachable from here): the latest pre-toolkit versions (typing-nag 1.4,
-  layout-fix 1.0, telegram-mic-fix 1.4); the build chats happened on it. The
-  owner installs there by running the Install line from `README.md` themselves.
+Vibe Toolkit must work the same on any Mac: each of the owner's, and a friend's. It's built and
+checked against macOS 26 on Apple Silicon, with Homebrew (at `/opt/homebrew`) and Hammerspoon
+1.1.1 (installed through Homebrew if missing). Telegram Mic Fix is built on the Mac it's
+installed on, with Xcode or its Command Line Tools.
 
-Recorded in the build chats (which Mac each fact came from wasn't noted; check before relying on it):
+The owner's setup, which the tools are designed around (from the build chats; check before
+relying on it):
 - Keyboard layouts: U.S. (`com.apple.keylayout.US`) and Russian – PC (`com.apple.keylayout.RussianWin`)
 - Dictation: Wispr Flow (Fn, Fn+Space, left ⌘+Fn, ⌃+Fn, ⌥M). macOS Dictation is off.
 - Shortcuts already taken: ⌘Space / ⌃⌥Space (layout switching), ⌥Space (Raycast), ⌃Space (ChatGPT),
@@ -77,21 +76,27 @@ Recorded in the build chats (which Mac each fact came from wasn't noted; check b
   Notion, Telegram, Discord, Figma, VS Code, Cursor, Zed, Claude, Codex, 1Password. A shortcut
   scan can't see shortcuts defined inside websites, Arc, Dia, Telegram or Raycast.
 
-## Reaching the Mac
+## Building on the Mac
 
-This repo is usually worked on from a Conductor cloud workspace (Linux). The Mac is reachable only
-through Conductor's `RunLocalCommand` tool, and the owner approves each command.
-- **How changes reach a Mac:** build and test in the sandbox, open a PR into `main` and merge it
-  (the owner OKs merging as needed), then on each Mac `vibe-toolkit update` (menu → Vibe Toolkit
-  → Update…) pulls and installs what changed, and offers new tools once. First install on a Mac:
-  the Install line at the top of `README.md`. Always end a piece of work by telling the owner the
-  exact command that gets it onto their Macs. Run it on the Conductor Mac only with their OK.
-  Conductor's synced copy of the workspace (`~/conductor/remote-workspace-sync/vibe-toolkit` when
-  "Sync files" is on) can install too, but `update` can't pull there.
-- From the Mac, Terminal (and so RunLocalCommand) can't read `~/.Trash` (no Full Disk Access).
-- Move files from the Mac into the repo through git, by committing on the Mac. Don't copy them
-  through command output: a binary file sent that way arrived corrupted.
-- telegram-mic-fix can only be built on the Mac (swiftc, clang, codesign, lipo, ditto).
+This repo is worked on from a Conductor cloud workspace (Linux). A few things need macOS, and the
+owner's Mac is reachable only through Conductor's `RunLocalCommand` tool, which they approve
+command by command. Use it for building and checking, not for installing:
+- **What needs macOS:** drawing icons (`lib/make_icons.swift`), building Telegram Mic Fix (swiftc,
+  clang, codesign, lipo, ditto), and Hammerspoon's API docs as the installed version has them
+  (`/Applications/Hammerspoon.app/Contents/Resources/docs.json`, readable with `python3`).
+- **Bring files made on the Mac into the repo through git:** clone the PR branch into a temporary
+  folder in `/tmp`, make the files there, commit and push, delete the folder, then pull here.
+  Never copy them through command output (a binary arrived corrupted that way), and never work in
+  the owner's own clone.
+- Terminal there can't read `~/.Trash` (no Full Disk Access).
+
+## Releasing
+
+A release is a PR merged into `main`. Build and test in the sandbox, open a PR, and merge once the
+owner OKs it (see Versioning first). Users get it with `vibe-toolkit update` (menu → Vibe Toolkit
+→ Update…), which installs only what changed and offers each new tool once; a first install is
+the Install line in `README.md`. That step is theirs: the work ends at the merge, with what was
+tested where and what still needs a look on a real Mac.
 
 ## Repo conventions
 
@@ -163,15 +168,16 @@ clean load (`defaults read org.hammerspoon.Hammerspoon vibeToolkit.loadedAt`).
 (typing-nag = `music.mic`, telegram-mic-fix = `tuningfork`, look-away = `binoculars`), greyed out when off. No emoji
 icons. Check spacing against neighbouring icons: no extra padding, and draw a count into the
 image rather than setting it as a title (the hub does this for `badge()`). Hammerspoon can't
-load SF Symbols by name, so render them to PNG on a Mac: `swift lib/make_icons.swift <symbol>
-tools/<id>/icons` (`--sheet` draws candidates to choose from).
+load SF Symbols by name, so render them to PNG on a Mac: `mkdir -p tools/<id>/icons && swift
+lib/make_icons.swift <symbol> tools/<id>/icons` (it needs the folder to exist; `--sheet` draws
+candidates to choose from).
 
 **New tool checklist:** copy `templates/hammerspoon-tool/` to `tools/<id>/` (rename `tool.lua`
 to `<id>.lua`, replace `__ID__`, `__NAME__`, `__DATE__`), fill in its files, draw its icon on the
 Mac, write tests (on `test/hs-stub.lua`), add a row to each table in `README.md` (including
 "Everything Vibe Toolkit puts on the Mac"), and extend `test/install-test.sh` if it installs
 anything beyond its folder. Check it against "The repo is public" above. Once merged,
-`vibe-toolkit update` offers it on each Mac.
+`vibe-toolkit update` offers it to everyone, once.
 
 ## Testing
 
