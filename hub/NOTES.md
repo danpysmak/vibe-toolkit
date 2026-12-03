@@ -28,18 +28,26 @@ Also rejected: every tool keeping its own icon (10 tools = 10 icons), a personal
 (release machinery, and Homebrew isn't meant to write into `~/.hammerspoon`), SwiftBar or
 Raycast as the control surface (another app; Raycast can't run the tools).
 
-## The menu (owner's decisions, 2026-12-01, revised 2026-12-02)
+## The menu (owner's decisions, 2026-12-01, revised 2026-12-02 and 2026-12-03)
 
 - **One icon: the bag.** Every tool, Telegram Mic Fix included, is a row in it. On 2026-12-02,
   after seeing a bag, a mic and a tuning fork in the menu bar, the owner made this firm: no tool
   adds its own icon by default. Only a tool with something to show there gets the option (`pin=`
   in `tool.conf`: Typing Nag's "Show Count in Menu Bar", off by default).
-- **Every tool has both Pause for 1 Hour and Turn Off.** This reopened typing-nag 1.1's "no
-  indefinite pause" decision; the answer to "you'll forget it's off" is the hub icon's **dot**
-  (any tool paused, off or broken). The icon is greyed out when no tool runs.
+- **Only Typing Nag pauses** (2026-12-03; `pause=yes` in `tool.conf`). The other tools have just
+  Turn Off / Turn On. Pause All and Resume All are gone. (1.0–1.1 gave every tool a pause; a pause
+  left on a tool that can't pause any more is cleared at load.)
+- **Quick actions sit right under their tool's row, indented** (2026-12-03): things used often
+  are one click away, not in the submenu. Typing Nag's Pause for 1 Hour / Resume Now is one; a
+  tool can add its own with `quick()`. They're plain items with `indent = 1` and a blank image the
+  size of a row icon, so their text starts under the tool's name and steps one level in. They
+  aren't repeated in the submenu, but they are in a tool's own icon's menu (no list there).
+- **The bag's dot means "something is paused"** (2026-12-03): temporarily off, coming back by
+  itself. A tool you turned off doesn't change the icon (the owner keeps Telegram Mic Fix off on
+  a Mac without the JOUNIVO), and neither does a tool that didn't load (its row says so). Greyed
+  out = nothing at all is running.
 - **Each tool's menu fits that tool** (owner, 2026-12-02: menus don't need to be identical). What
-  every tool has: status line(s), Pause / Turn Off (or Resume Now / Turn On), Uninstall <Tool>…,
-  Version. In between, its own settings as menu items (Typing Nag: Sound, Voice Escalation, Nag
+  every tool has: status line(s), Turn Off (or Turn On), Uninstall <Tool>…, Version. In between, its own settings as menu items (Typing Nag: Sound, Voice Escalation, Nag
   After; Language Fix: Switch Keyboard Language Too; Telegram Mic Fix: Show Log). The generic
   "Edit Settings…" (which opened a Lua file) is gone; the files still work for rare options.
   A tool's own icon, if turned on, opens the same menu as its row.
@@ -103,7 +111,8 @@ distributed notifications named after `control=` in its `tool.conf`:
   the app, the app's icon comes back: it never runs unseen.
 - **The app is the truth about on/off.** At load the hub only asks; it never pushes a state, so
   a reload can't undo what you did in the app's own menu. Turning it on in the app ends a pause
-  in the hub; turning it off shows as Off. Pause for 1 Hour is the hub's: it sends off, then on.
+  in the hub; turning it off shows as Off. (If an app tool were pausable, the pause would be the
+  hub's: it sends off, then on; Telegram Mic Fix isn't.)
   An answer that was already on its way when the hub sent a command (within 3 s, and not matching
   it) is ignored.
 - An app tool is listed only once it has answered, so an older app (Telegram Mic Fix 1.4) or one

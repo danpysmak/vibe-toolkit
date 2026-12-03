@@ -26,8 +26,7 @@ moves it in under its new name and keeps your settings file.
 1. Select the text that came out in the wrong language (a word, a sentence, a whole paragraph).
 2. Press **⌘'**.
 
-Its menu is Vibe Toolkit icon → Language Fix: **Pause for 1 Hour** or **Turn Off** when an app
-needs ⌘' for itself, **Switch Keyboard Language Too** (on: your keyboard switches to the language
+Its menu is Vibe Toolkit icon → Language Fix: **Turn Off** when an app needs ⌘' for itself, **Switch Keyboard Language Too** (on: your keyboard switches to the language
 the text was converted into), and **Uninstall Language Fix…**.
 
 Nothing selected? You get a short "Select the text first" hint, and nothing changes. In code

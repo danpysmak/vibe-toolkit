@@ -35,7 +35,7 @@ local function newHome()
 end
 
 -- A tool that logs what the hub calls. opts: conf lines, body (replaces the module), icons.
-LOG, BADGE, FAILSTATUS = {}, {}, {}
+LOG, BADGE, FAILSTATUS, QUICK = {}, {}, {}, {}
 local FAKE = [[
 local ctx = ...
 local M = {}
@@ -44,6 +44,7 @@ function M.stop() LOG[#LOG + 1] = ctx.id .. ":stop" end
 function M.status() if FAILSTATUS[ctx.id] then error("status broke") end return ctx.id .. " is fine" end
 function M.badge() return BADGE[ctx.id] end
 function M.menu() return { { title = ctx.id .. " option", fn = function() LOG[#LOG + 1] = ctx.id .. ":option" end } } end
+function M.quick() return QUICK[ctx.id] end
 CONFIGS = CONFIGS or {}; CONFIGS[ctx.id] = ctx.config
 return M
 ]]
@@ -53,7 +54,7 @@ local function mktool(id, name, opts)
   sh("mkdir -p '" .. dir .. "'")
   write(dir .. "/tool.conf", ("name=%s\nkind=%s\nversion=%s\npinned=%s\naccessibility=%s\n%s")
     :format(name, opts.kind or "hammerspoon", opts.version or "2.0", opts.pinned or "no", opts.accessibility or "no",
-      opts.pin and ("pin=" .. opts.pin .. "\n") or ""))
+      (opts.pin and ("pin=" .. opts.pin .. "\n") or "") .. (opts.pause and "pause=yes\n" or "")))
   write(dir .. "/" .. id .. ".lua", opts.body or FAKE)
   if opts.icons then sh("mkdir -p '" .. dir .. "/icons' && cp " .. REPO .. "/tools/typing-nag/icons/*.png '" .. dir .. "/icons/'") end
 end
@@ -101,90 +102,120 @@ do
   check("Hammerspoon's icon is left alone when you installed Hammerspoon yourself", sim.menuIcon == nil)
 end
 
--- ---------- 2. two tools: on, paused, off ----------
+-- ---------- 2. tools: on, paused (only a tool that can pause), off ----------
+-- The items right under a tool's row (its quick actions), in the top-level menu.
+local function under(name)
+  local items, out = menu(), {}
+  for i, it in ipairs(items) do
+    if it.title == name or it.title:find("^" .. name .. " · ") then
+      for j = i + 1, #items do
+        if items[j].indent ~= 1 then break end
+        out[#out + 1] = items[j]
+      end
+    end
+  end
+  return out
+end
 do
   newHome()
-  mktool("alpha", "Alpha", { icons = true, pin = "Show in Menu Bar" })
-  mktool("beta", "Beta", { pinned = "yes", icons = true, pin = "Show in Menu Bar" })
-  mktool("gamma", "Gamma")
+  mktool("alpha", "Alpha", { icons = true, pin = "Show in Menu Bar", pause = true })
+  mktool("beta", "Beta", { pinned = "yes", icons = true, pin = "Show in Menu Bar", pause = true })
+  mktool("gamma", "Gamma", { icons = true })
   boot()
-  check("both tools started", logged("alpha:start") and logged("beta:start"))
+  check("tools started", logged("alpha:start") and logged("beta:start") and logged("gamma:start"))
   check("each reports it loaded", store["vibeToolkit.alpha.loaded"] == "ok" and store["vibeToolkit.beta.loaded"] == "ok")
   local items = menu()
-  check("rows in name order, plain names while on", items[1].title == "Alpha" and items[2].title == "Beta", items[1].title)
+  check("rows in name order, plain names while on", items[1].title == "Alpha" and items[3].title == "Beta", items[1].title)
   check("rows have the tool's icon, centred in a fixed box", items[1].image and items[1].image:size().w == 18 and items[1].image:template() == true)
+
+  -- quick actions: right under the row, indented, text lined up under the tool's name
+  local q = under("Alpha")
+  check("a tool that can pause has Pause for 1 Hour right under its row", #q == 1 and q[1].title == "Pause for 1 Hour" and q[1].fn ~= nil)
+  check("…indented one level, with a blank image the size of a row icon",
+    q[1].indent == 1 and q[1].image and q[1].image:size().w == 18 and q[1].image:size().h == 16 and kinds(q[1].image) == "")
+  check("a tool that can't pause has nothing under its row", #under("Gamma") == 0)
+  check("no Pause All or Resume All", not sim.find(menu(), "Pause All") and not sim.find(menu(), "Resume All"))
+
+  -- submenus
   check("submenu: status first", items[1].menu[1].title == "alpha is fine" and items[1].menu[1].disabled)
-  check("submenu: Pause and Turn Off",
-    sim.find(items, "Alpha", "Pause for 1 Hour") and sim.find(items, "Alpha", "Turn Off"))
+  check("submenu: Turn Off; Pause isn't repeated there", sim.find(items, "Alpha", "Turn Off") and not sim.find(items, "Alpha", "Pause"))
+  check("a tool that can't pause: Turn Off only", sim.find(items, "Gamma", "Turn Off") and not sim.find(items, "Gamma", "Pause"))
   check("submenu: the tool's own items", sim.find(items, "Alpha", "alpha option") ~= nil)
   check("submenu: its own icon item (it has one), uninstall, version",
     sim.find(items, "Alpha", "Show in Menu Bar") and sim.find(items, "Alpha", "Uninstall Alpha…") and sim.find(items, "Alpha", "Version 2.0"))
   check("no generic Edit Settings… item", sim.find(items, "Alpha", "Edit Settings") == nil)
   check("a tool with nothing to show in the menu bar has no item for it", sim.find(items, "Gamma", "Show in Menu Bar") == nil
     and sim.find(items, "Gamma", "Uninstall Gamma…") ~= nil)
-  check("Pause All offered, Resume All not", sim.find(items, "Pause All for 1 Hour") and not sim.find(items, "Resume All"))
-  check("hub icon: no dot while everything's on", kinds(hubItem().icon) == "", kinds(hubItem().icon))
+  check("hub icon: plain while everything's on", kinds(hubItem().icon) == "", kinds(hubItem().icon))
 
-  -- pinned
+  -- a tool's own quick actions
+  QUICK.gamma = { { title = "Do the Thing", fn = function() LOG[#LOG + 1] = "gamma:thing" end }, { title = 42 } }
+  q = under("Gamma")
+  check("a tool can add its own quick actions (bad ones are dropped)", #q == 1 and q[1].title == "Do the Thing" and q[1].indent == 1)
+  q[1].fn()
+  check("…and they work", logged("gamma:thing"))
+  QUICK.gamma = nil
+
+  -- pinned: its own icon's menu has the quick actions too
   local pins = sim.live()
   check("Beta is pinned: its own icon next to the hub's", #pins == 2 and pins[2].autosaveName == "vibe-toolkit.beta")
   local pinItems = sim.open(pins[2])
-  check("its icon opens the same menu as its row", pinItems[1].title == "beta is fine" and sim.find(pinItems, "Show in Menu Bar").checked == true)
+  check("its icon opens its menu", pinItems[1].title == "beta is fine" and sim.find(pinItems, "Show in Menu Bar").checked == true)
+  check("…with Pause for 1 Hour in it (no top-level list there)", sim.find(pinItems, "Pause for 1 Hour") ~= nil)
   BADGE.beta = "3"; H.refresh()
   check("a tool's badge is drawn next to its icon", kinds(pins[2].icon) == "text,image", kinds(pins[2].icon))
   check("tooltip carries the status", pins[2].tooltip == "Beta: beta is fine", pins[2].tooltip)
 
   -- pause
-  click("Alpha", "Pause for 1 Hour")
+  under("Alpha")[1].fn()
   check("Pause stops the tool", logged("alpha:stop"))
   check("row shows until when", row("Alpha").title == "Alpha · Paused until 11:00", row("Alpha").title)
-  check("submenu: Resume Now and Turn Off", sim.find(menu(), "Alpha", "Resume Now") and sim.find(menu(), "Alpha", "Turn Off"))
-  check("submenu says paused until", sim.find(menu(), "Alpha", "Paused until 11:00") ~= nil)
-  check("hub icon gets a dot while something's not running", kinds(hubItem().icon) == "image,circle", kinds(hubItem().icon))
+  q = under("Alpha")
+  check("the quick action turns into Resume Now", #q == 1 and q[1].title == "Resume Now")
+  check("submenu says paused until, and still has Turn Off", sim.find(menu(), "Alpha", "Paused until 11:00") and sim.find(menu(), "Alpha", "Turn Off"))
+  check("the bag gets a dot while something's paused", kinds(hubItem().icon) == "image,circle", kinds(hubItem().icon))
   local img = hubItem().icon
   local dot = elements(img)[2]
   check("the dot fits inside the icon image (not clipped)", dot.center.x + dot.radius <= img:size().w and dot.center.y - dot.radius >= 0,
     ("dot right edge %.1f, image width %.1f"):format(dot.center.x + dot.radius, img:size().w))
-  check("hub tooltip names it", hubItem().tooltip == "Vibe Toolkit: Alpha not running", hubItem().tooltip)
-  check("Resume All now offered", sim.find(menu(), "Resume All") ~= nil)
+  check("hub tooltip says what's paused until when", hubItem().tooltip == "Vibe Toolkit: Alpha until 11:00 paused", hubItem().tooltip)
   LOG = {}
   sim.advance(3600 + 5)
   check("after an hour it starts again", logged("alpha:start"))
   check("…says so", sim.alerts[#sim.alerts] == "Alpha is back on.", sim.alerts[#sim.alerts])
-  check("…and the row is plain again", row("Alpha").title == "Alpha")
+  check("…the row is plain again, and the dot is gone", row("Alpha").title == "Alpha" and kinds(hubItem().icon) == "")
 
   -- a pause survives a reload
-  click("Alpha", "Pause for 1 Hour")
+  under("Alpha")[1].fn()
   boot()
   check("paused across a reload: not started", not logged("alpha:start") and logged("beta:start"))
-  click("Alpha", "Resume Now")
-  check("Resume Now starts it", logged("alpha:start") and row("Alpha").title == "Alpha")
+  under("Alpha")[1].fn()
+  check("Resume Now starts it", logged("alpha:start") and row("Alpha").title == "Alpha" and under("Alpha")[1].title == "Pause for 1 Hour")
 
   -- off
+  click("Gamma", "Turn Off")
+  check("Turn Off stops it", logged("gamma:stop") and row("Gamma").title == "Gamma · Off")
+  check("a tool you turned off doesn't put a dot on the bag", kinds(hubItem().icon) == "" and not hubItem().icon._info().from:match("off%.png$"))
+  check("submenu offers Turn On", sim.find(menu(), "Gamma", "Turn On") ~= nil)
   click("Beta", "Turn Off")
-  check("Turn Off stops it", logged("beta:stop") and row("Beta").title == "Beta · Off")
-  check("submenu offers only Turn On", sim.find(menu(), "Beta", "Turn On") and not sim.find(menu(), "Beta", "Pause for 1 Hour"))
+  check("an off tool has no quick actions", #under("Beta") == 0)
   check("its pinned icon is greyed, with no number", kinds(sim.live()[2].icon) == "" and sim.live()[2].icon._info().from:match("off%.png$"))
   sim.advance(7200)
   check("off stays off (no timer)", row("Beta").title == "Beta · Off")
   boot()
   check("off survives a reload", not logged("beta:start") and row("Beta").title == "Beta · Off")
-  click("Beta", "Turn On")
-  check("Turn On starts it", logged("beta:start") and row("Beta").title == "Beta")
+  under("Alpha")[1].fn()
+  check("nothing running at all: the bag is greyed, with the dot for the pause", hubItem().icon._info().elements
+    and kinds(hubItem().icon) == "image,circle" and hubItem().icon._info().elements[1].image._info().from:match("off%.png$"))
+  under("Alpha")[1].fn()
+  click("Beta", "Turn On"); click("Gamma", "Turn On")
+  check("Turn On starts it", logged("beta:start") and row("Beta").title == "Beta" and row("Gamma").title == "Gamma")
 
-  -- pause all
-  LOG = {}
-  click("Pause All for 1 Hour")
-  check("Pause All stops every tool", logged("alpha:stop") and logged("beta:stop"))
-  check("hub icon greyed (no dot) when nothing runs", hubItem().icon._info().from:match("off%.png$") and kinds(hubItem().icon) == "")
-  check("only Resume All offered", sim.find(menu(), "Resume All") and not sim.find(menu(), "Pause All"))
-  sim.advance(3600 + 5)
-  check("they come back together, one message", sim.alerts[#sim.alerts] == "Alpha, Beta and Gamma are back on.", sim.alerts[#sim.alerts])
-  click("Pause All for 1 Hour"); click("Resume All")
-  check("Resume All starts them", row("Alpha").title == "Alpha" and row("Beta").title == "Beta")
-  click("Beta", "Turn Off"); click("Pause All for 1 Hour"); click("Resume All")
-  check("Pause All / Resume All leave a tool you turned off alone", row("Beta").title == "Beta · Off" and row("Alpha").title == "Alpha")
-  click("Beta", "Turn On")
+  -- a pause left on a tool that can't pause any more (Vibe Toolkit 1.0/1.1 let every tool pause)
+  store["vibeToolkit.gamma.pausedUntil"] = os.time() + 1800
+  boot()
+  check("an old pause on a tool that can't pause is cleared: it runs", logged("gamma:start") and row("Gamma").title == "Gamma"
+    and store["vibeToolkit.gamma.pausedUntil"] == nil)
 
   -- pinning
   click("Beta", "Show in Menu Bar")
@@ -215,12 +246,12 @@ do
   check("start() failing: didn't load, with the reason", row("Crashy").title == "Crashy · Didn't load"
     and sim.find(menu(), "Crashy", "couldn't start:") ~= nil)
   check("a module that returns junk: didn't load", row("Junk").title == "Junk · Didn't load")
-  check("broken tools leave the hub icon with a dot", kinds(hubItem().icon) == "image,circle")
+  check("a broken tool doesn't put a dot on the bag (its row says what's wrong)", kinds(hubItem().icon) == "")
   check("your settings reach the tool", CONFIGS.alpha.speed == 3)
   check("a broken settings file: defaults, and the menu says so", next(CONFIGS.gamma) == nil
     and sim.find(menu(), "Gamma", "Your settings file has an error") ~= nil)
   FAILSTATUS.gamma = true
-  check("status() failing doesn't break the menu", sim.find(menu(), "Gamma", "Pause for 1 Hour") ~= nil)
+  check("status() failing doesn't break the menu", sim.find(menu(), "Gamma", "Turn Off") ~= nil)
   FAILSTATUS.gamma = nil
   check("an app tool it can't control (no control= in tool.conf) isn't listed", row("Some App") == nil)
 end
@@ -365,7 +396,9 @@ do
   check("real tools: Typing Nag nags", #sim.alerts == 1)
   click("Typing Nag", "Show Count in Menu Bar")
   check("real tools: Show Count in Menu Bar adds its icon, with the count", #sim.live() == 2 and kinds(sim.live()[2].icon) == "text,image")
-  click("Typing Nag", "Pause for 1 Hour")
+  check("real tools: Typing Nag's Pause for 1 Hour is right under its row", under("Typing Nag")[1].title == "Pause for 1 Hour")
+  check("real tools: Language Fix can't pause", #under("Language Fix") == 0 and not sim.find(menu(), "Language Fix", "Pause"))
+  under("Typing Nag")[1].fn()
   sim.type(("x"):rep(100))
   check("real tools: paused Typing Nag is quiet", #sim.alerts == 1 and sim.taps[1].on == false)
   check("real tools: …and its icon is greyed without the count", kinds(sim.live()[2].icon) == "")
@@ -374,7 +407,7 @@ do
   click("Language Fix", "Switch Keyboard Language Too")
   check("real tools: Language Fix's setting is saved", store["languageFix.switchLayout"] == false
     and sim.find(menu(), "Language Fix", "Switch Keyboard Language Too").checked == false)
-  click("Typing Nag", "Resume Now"); click("Typing Nag", "Nag After", "40 Characters")
+  under("Typing Nag")[1].fn(); click("Typing Nag", "Nag After", "40 Characters")
   sim.advance(5); sim.type(("x"):rep(40))
   check("real tools: Nag After 40 nags at 40 characters", #sim.alerts == 2 and store["typingNag.threshold"] == 40)
   click("Typing Nag", "Show Count in Menu Bar")
@@ -424,8 +457,8 @@ do
   check("app: told at once that the hub shows it", sim.lastPosted("local.vibe-toolkit.hub").info.showing == "fake-app")
   check("app: its status lines", sim.find(menu(), "Fake App", "Waiting for Telegram") and sim.find(menu(), "Fake App", "JOUNIVO USB: needs the fix in Telegram"))
   check("app: its version comes from the app", sim.find(menu(), "Fake App", "Version 1.5") ~= nil)
-  check("app: Pause, Turn Off, Show Log, Uninstall; nothing else",
-    sim.find(menu(), "Fake App", "Pause for 1 Hour") and sim.find(menu(), "Fake App", "Turn Off") and sim.find(menu(), "Fake App", "Show Log")
+  check("app: Turn Off, Show Log, Uninstall; no Pause, nothing under its row",
+    not sim.find(menu(), "Fake App", "Pause") and #under("Fake App") == 0 and sim.find(menu(), "Fake App", "Turn Off") and sim.find(menu(), "Fake App", "Show Log")
     and sim.find(menu(), "Fake App", "Uninstall Fake App…") and not sim.find(menu(), "Fake App", "Menu Bar")
     and not sim.find(menu(), "Fake App", "Allow Microphone"))
   check("app: nothing sent at load beyond asking", #APP.got == 1)
@@ -435,10 +468,6 @@ do
 
   click("Fake App", "Show Log")
   check("app: Show Log asks the app", APP.got[#APP.got] == "showLog")
-  click("Fake App", "Pause for 1 Hour")
-  check("app: Pause turns the app off", APP.enabled == false and row("Fake App").title:find("^Fake App · Paused until") ~= nil)
-  sim.advance(3600 + 5)
-  check("app: after an hour it's turned back on", APP.enabled == true and row("Fake App").title == "Fake App")
   click("Fake App", "Turn Off")
   check("app: Turn Off", APP.enabled == false and row("Fake App").title == "Fake App · Off")
   click("Fake App", "Turn On")
@@ -446,9 +475,9 @@ do
 
   APP.enabled = false; appSays()
   check("app: turned off in the app itself → Off in the bag", row("Fake App").title == "Fake App · Off")
-  click("Fake App", "Turn On"); click("Fake App", "Pause for 1 Hour")
+  check("…which doesn't put a dot on the bag", kinds(hubItem().icon) == "")
   APP.enabled = true; appSays()
-  check("app: turned on in the app itself ends a pause", row("Fake App").title == "Fake App" and store["vibeToolkit.fake-app.pausedUntil"] == nil)
+  check("app: turned on in the app itself → on in the bag", row("Fake App").title == "Fake App")
 
   APP.enabled = false; appSays()
   APP.got = {}
@@ -457,13 +486,13 @@ do
 
   APP.enabled = true; appSays()
   APP.hold = true
-  click("Fake App", "Pause for 1 Hour")
+  click("Fake App", "Turn Off")
   appSays({ enabled = "1" })  -- sent before the app got "off"
-  check("app: an answer from before our command doesn't undo it", row("Fake App").title:find("Paused until") ~= nil)
+  check("app: an answer from before our command doesn't undo it", row("Fake App").title == "Fake App · Off")
   sim.deliver("local.fake-app.state", APP.held[#APP.held])
-  check("app: …and the real answer keeps it paused", row("Fake App").title:find("Paused until") ~= nil and APP.enabled == false)
+  check("app: …and the real answer keeps it off", row("Fake App").title == "Fake App · Off" and APP.enabled == false)
   APP.hold = false
-  click("Fake App", "Resume Now")
+  click("Fake App", "Turn On")
 
   APP.mic = false; appSays()
   check("app: no microphone access → it offers to fix that", sim.find(menu(), "Fake App", "Allow Microphone Access…") ~= nil)
@@ -471,10 +500,6 @@ do
   check("app: …by asking the app", APP.got[#APP.got] == "allowMic")
   APP.mic = true; appSays()
 
-  click("Pause All for 1 Hour")
-  check("app: Pause All includes it", APP.enabled == false)
-  click("Resume All")
-  check("app: Resume All too", APP.enabled == true)
 
   sim.dialogAnswer = "Cancel"
   click("Fake App", "Uninstall Fake App…")

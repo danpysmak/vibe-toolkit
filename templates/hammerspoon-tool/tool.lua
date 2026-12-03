@@ -24,7 +24,9 @@ function M.status() -- optional: grey line(s) at the top of its menu
 end
 
 -- function M.badge() return "3" end  -- optional: text drawn next to its own icon (needs pin= in tool.conf)
--- Its settings, as menu items (saved in hs.settings under KEY, winning over the settings file):
+-- Actions you'd use often, shown right under its row in the Vibe Toolkit menu, indented:
+-- function M.quick() return { { title = "Do the Thing", fn = function() end } } end
+-- Its settings, as menu items in its submenu (saved in hs.settings under KEY, winning over the settings file):
 -- function M.menu() return { { title = "Option", checked = true, fn = function() end } } end
 
 return M

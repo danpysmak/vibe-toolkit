@@ -34,7 +34,6 @@ Everything is in **Vibe Toolkit menu → Telegram Mic Fix** (or its tuning fork 
 | Menu item | What it does |
 |---|---|
 | *status* | what it's doing now, e.g. "Waiting for Telegram", and whether your mic needs the fix |
-| **Pause for 1 Hour** | off for an hour, then on again by itself |
 | **Turn Off** / **Turn On** | Off: it stops switching and never opens your mic. Telegram records straight from your mic again. The setting survives restarts. |
 | **Uninstall Telegram Mic Fix…** | Removes everything below, puts your mic input back, and checks that each item is gone. A Terminal window shows each step. |
 | **Show Log** | What it did and when: every switch, every recording, every error. |

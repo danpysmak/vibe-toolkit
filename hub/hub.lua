@@ -96,13 +96,26 @@ local function rowImage(img)
   return out:template(true)
 end
 
+-- Quick actions sit right under their tool's row, indented one level, with an empty image the
+-- size of a row icon so their text starts under the tool's name and then steps in.
+local function spacerImage()
+  if not H.spacer then
+    local c = hs.canvas.new({ x = 0, y = 0, w = ROW.w, h = ROW.h })
+    H.spacer = c:imageFromCanvas():template(true)
+    c:delete()
+  end
+  return H.spacer
+end
+
 -- ---------- state ----------
--- Each tool is on, paused until a time (it comes back on by itself), or off (until turned on).
+-- Each tool is on or off (until you turn it on). A tool that makes sense to pause (tool.conf
+-- `pause=yes`: Typing Nag) can also be paused until a time, and comes back on by itself.
+local function pausable(t) return t.conf.pause == "yes" end
 local function stateOf(t)
   if t.error then return "error" end
   if hs.settings.get(KEY .. t.id .. ".off") then return "off" end
   local p = hs.settings.get(KEY .. t.id .. ".pausedUntil")
-  if type(p) == "number" and p > os.time() then return "paused", p end
+  if pausable(t) and type(p) == "number" and p > os.time() then return "paused", p end
   return "on"
 end
 
@@ -309,14 +322,6 @@ local function turnOn(t)
   hs.settings.clear(KEY .. t.id .. ".off")
   setPause(t, nil); refresh()
 end
-local function pauseAll()
-  for _, t in ipairs(shown()) do if stateOf(t) == "on" then setPause(t, os.time() + PAUSE) end end
-  refresh()
-end
-local function resumeAll()
-  for _, t in ipairs(shown()) do if stateOf(t) == "paused" then setPause(t, nil) end end
-  refresh()
-end
 
 local function uninstall(t)
   local what = "Removes it and everything it added to this Mac. The other tools stay."
@@ -387,9 +392,23 @@ local function safely(build, ...)
   return fallbackItems(items)
 end
 
--- One tool's menu: what it's doing, Pause and Turn Off, its own options, and Uninstall. The same
--- menu opens from its row and from its own icon, if it has one.
-local function toolItems(t)
+-- The actions you reach for often, shown right under the tool's row: Pause for 1 Hour (or Resume
+-- Now) for a tool that can pause, and any the tool offers itself (quick()).
+local function quickItems(t)
+  local st = stateOf(t)
+  if st == "error" or st == "off" then return {} end
+  local items = {}
+  if pausable(t) then
+    if st == "paused" then items[#items + 1] = { title = "Resume Now", fn = function() resume(t) end }
+    else items[#items + 1] = { title = "Pause for 1 Hour", fn = function() pause(t) end } end
+  end
+  for _, it in ipairs(clean(call(t, "quick"))) do items[#items + 1] = it end
+  return items
+end
+
+-- One tool's menu: what it's doing, Turn Off, its own settings, and Uninstall. In the Vibe Toolkit
+-- menu its quick actions are already under its row; on its own icon (if it has one) they're here.
+local function toolItems(t, inHub)
   local items = {}
   local function info(s) items[#items + 1] = { title = s, disabled = true } end
   local function item(title, fn, extra)
@@ -412,15 +431,9 @@ local function toolItems(t)
     elseif st == "off" then info("Off") end
     if t.configError then info("Your settings file has an error, so the defaults apply") end
     sep()
-    if st == "on" then
-      item("Pause for 1 Hour", function() pause(t) end)
-      item("Turn Off", function() turnOff(t) end)
-    elseif st == "paused" then
-      item("Resume Now", function() resume(t) end)
-      item("Turn Off", function() turnOff(t) end)
-    else
-      item("Turn On", function() turnOn(t) end)
-    end
+    if not inHub then for _, it in ipairs(quickItems(t)) do items[#items + 1] = it end end
+    if st == "off" then item("Turn On", function() turnOn(t) end)
+    else item("Turn Off", function() turnOff(t) end) end
     local own = clean(call(t, "menu"))
     if #own > 0 then
       sep()
@@ -458,19 +471,23 @@ local function hubItems()
     items[#items + 1] = { title = "Allow Hammerspoon in Accessibility Settings…", fn = function() open(AX_PANE) end }
     items[#items + 1] = { title = "-" }
   end
-  local anyOn, anyPaused = false, false
   local tools = shown()
   for _, t in ipairs(tools) do
     local st = stateOf(t)
-    anyOn = anyOn or st == "on"
-    anyPaused = anyPaused or st == "paused"
     local okImg, img = pcall(rowImage, st == "on" and t.icons.on or t.icons.off)
-    items[#items + 1] = { title = rowTitle(t), image = okImg and img or nil, menu = safely(toolItems, t) }
+    items[#items + 1] = { title = rowTitle(t), image = okImg and img or nil, menu = safely(toolItems, t, true) }
+    local okQ, quick = pcall(quickItems, t)
+    if okQ then
+      local okS, spacer = pcall(spacerImage)
+      for _, q in ipairs(quick) do
+        q.indent = 1
+        q.image = okS and spacer or nil
+        items[#items + 1] = q
+      end
+    end
   end
   if #tools == 0 then items[#items + 1] = { title = "No tools installed", disabled = true } end
   items[#items + 1] = { title = "-" }
-  if anyOn then items[#items + 1] = { title = "Pause All for 1 Hour", fn = pauseAll } end
-  if anyPaused then items[#items + 1] = { title = "Resume All", fn = resumeAll } end
   items[#items + 1] = { title = "Vibe Toolkit", menu = {
     { title = "Update…", fn = function() inTerminal("update") end },
     { title = "Status…", fn = function() inTerminal("status") end },
@@ -487,19 +504,26 @@ end
 H.icons = { on = loadImage(ROOT .. "/icons/on.png"), off = loadImage(ROOT .. "/icons/off.png") }
 H.icons.off = H.icons.off or H.icons.on
 
+-- The bag gets a dot while a tool is paused (temporarily off): it comes back by itself, and the dot
+-- says so. A tool you turned off doesn't change the icon; it's your setting. Greyed out = nothing
+-- at all is running.
 local function drawHub()
   if not H.menu then return end
-  local notOn, tools = {}, shown()
-  for _, t in ipairs(tools) do if stateOf(t) ~= "on" then notOn[#notOn + 1] = t.name end end
-  local allOff = #tools > 0 and #notOn == #tools
+  local paused, running, tools = {}, 0, shown()
+  for _, t in ipairs(tools) do
+    local st, untilTime = stateOf(t)
+    if st == "on" then running = running + 1
+    elseif st == "paused" then paused[#paused + 1] = t.name .. " until " .. hhmm(untilTime) end
+  end
+  local idle = #tools > 0 and running == 0
   if H.icons.on then
-    local ok, img = pcall(compose, allOff and H.icons.off or H.icons.on, nil, #notOn > 0 and not allOff)
+    local ok, img = pcall(compose, idle and H.icons.off or H.icons.on, nil, #paused > 0)
     H.menu:setIcon(ok and img or H.icons.on, true)
     if not ok then log("couldn't draw the icon: " .. tostring(img)) end
   else
-    H.menu:setTitle(#notOn > 0 and "VT•" or "VT")  -- no icon file: only in development
+    H.menu:setTitle(#paused > 0 and "VT•" or "VT")  -- no icon file: only in development
   end
-  H.menu:setTooltip("Vibe Toolkit" .. (#notOn > 0 and (": " .. names(notOn) .. " not running") or ""))
+  H.menu:setTooltip("Vibe Toolkit" .. (#paused > 0 and (": " .. names(paused) .. " paused") or ""))
 end
 
 local function drawPin(t)
@@ -528,7 +552,7 @@ local function syncPins()
     local want = pinned(t)
     if want and not t.item then
       t.item = hs.menubar.new(true, "vibe-toolkit." .. t.id)
-      if t.item then t.item:setMenu(function() return safely(toolItems, t) end) end
+      if t.item then t.item:setMenu(function() return safely(toolItems, t, false) end) end
     elseif not want and t.item then
       t.item:delete(); t.item = nil
     end
@@ -544,6 +568,9 @@ H.refresh = function() refresh() end
 
 -- ---------- start ----------
 loadTools()
+for _, t in ipairs(H.tools) do  -- only pausable tools pause; clear a pause left from Vibe Toolkit 1.0/1.1
+  if not pausable(t) then hs.settings.clear(KEY .. t.id .. ".pausedUntil") end
+end
 for _, t in ipairs(H.tools) do apply(t) end
 for _, t in ipairs(H.tools) do if t.app then t.app.ask() end end
 
