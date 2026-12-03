@@ -1,7 +1,7 @@
 # telegram-mic-fix: maintainer notes
 
 What the code doesn't tell you. User-facing docs, including the full list of what it installs,
-are in `README.md`. The full build chats are `../../docs/history/04-*` and `05-*`.
+are in `README.md`.
 
 **In Vibe Toolkit** it's an app tool (`kind=app` in `tool.conf`): `vibe-toolkit` runs its
 `package.sh` and `install.sh`/`uninstall.sh` and records it. Since 1.5 the Vibe Toolkit menu shows

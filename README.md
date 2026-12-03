@@ -149,7 +149,6 @@ templates/           the starting point for a new tool (copied when one is built
 test/                the strict fake Hammerspoon, the installer test, run-all.sh
 CLAUDE.md            how to work on this repo (for AI agents and for me)
 BACKLOG.md           open bugs, follow-ups and ideas
-docs/history/        the original build chats, for context
 ```
 
 ## Testing

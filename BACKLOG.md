@@ -27,7 +27,6 @@ fix and get an OK before building it or installing it on the Mac.
 - **Status (2026-12-01):** per-tool zips are gone. `vibe-toolkit install` clears the quarantine
   flag on the whole package before installing anything, which should fix it. Not yet tested on a
   Mac with a quarantined copy.
-- History: `docs/history/04-*` (end).
 
 ### telegram-mic-fix: the mic stays open while the Sound settings page is open
 - With System Settings → Sound open and Telegram in front, the page's level meter follows the
@@ -35,7 +34,6 @@ fix and get an OK before building it or installing it on the Mac.
   front.
 - A proposed 1.5 would open the mic only while Telegram itself records. **On 2026-11-14 the
   owner chose to keep 1.4 as is for now.** Don't build this without asking again.
-- History: `docs/history/05-*`.
 
 ## Follow-ups
 
