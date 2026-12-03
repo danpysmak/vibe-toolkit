@@ -62,6 +62,31 @@ own menu and in the hub's. Still to check on a Mac: the quarantine fix (`../../B
 3. It's ad-hoc signed (`codesign -s -`). macOS ties the microphone permission to the exact
    build, so the installer resets that permission whenever the binary changes, and macOS asks again.
 
+## What its menu says (owner's wording, 2026-12-03)
+
+One line that says what it's doing and names the mic once; a second line only when the owner has
+to act. (Before 1.6 it showed an activity line plus a separate line about the mic, which said the
+same thing twice, and a stale note from the last time Telegram was in front.) `statusLines()`:
+
+| Situation | Shows |
+|---|---|
+| Turned off | Off: Telegram records straight from your mic |
+| A mic Telegram handles (MacBook, AirPods, iPhone), Telegram in front or not | Not needed with MacBook Air Microphone |
+| JOUNIVO, Telegram not in front | JOUNIVO USB: needs the fix |
+| JOUNIVO, Telegram in front (switched) | Telegram will record JOUNIVO USB through the fix |
+| Recording through the fix | Telegram is recording JOUNIVO USB through the fix |
+| Telegram in front, but a call is using the mic | Not switching: Zoom is using JOUNIVO USB |
+| Another app records from "Telegram Mic Fix" (picked in that app) | Zoom is recording JOUNIVO USB through the fix |
+| The owner set "Telegram Mic Fix" as the Mac's input themselves | Your Mac's input is set to Telegram Mic Fix |
+| No microphone at all | No microphone connected |
+| Microphone access missing, and the mic needs the fix | that line + "Needs microphone access" (and Allow Microphone Access… in the menu) |
+| Audio driver not loaded | Its audio driver isn't loaded / Reinstall it: vibe-toolkit install telegram-mic-fix |
+
+Off and a missing driver override everything. Missing microphone access is only mentioned (and
+the Allow item only offered, via `needsMicAccess`) when the mic needs the fix. The 2 s after a
+recording ends show the "will record" or "needs the fix" line. The reason a switch didn't happen
+(`note`) is cleared when Telegram isn't in front.
+
 ## Measurements
 
 - A 1 kHz test tone recorded the way Telegram records came out at **1000.0 Hz** through the fix

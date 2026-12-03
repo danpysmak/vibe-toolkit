@@ -3,11 +3,11 @@
 # only support 44.1 kHz, like the JOUNIVO USB mic. Details in README.md.
 #
 # Installs three things, and nothing else:
-#   ~/Applications/Telegram Mic Fix.app                   the menu bar app (tuning fork icon)
+#   ~/Applications/Telegram Mic Fix.app                   the app (in the Vibe Toolkit menu, or its own tuning fork icon)
 #   ~/Library/LaunchAgents/local.telegram-mic-fix.plist   starts it at login
 #   /Library/Audio/Plug-Ins/HAL/TelegramMicFix.driver     the "Telegram Mic Fix" virtual mic (needs your password)
 # Already installed? Running this again updates it in place. Your On/Off setting is kept.
-# Remove everything: tuning fork icon in the menu bar → Uninstall Telegram Mic Fix…  (or: bash uninstall.sh)
+# Remove everything: its menu → Uninstall Telegram Mic Fix…  (or: vibe-toolkit uninstall telegram-mic-fix, or bash uninstall.sh)
 set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -130,8 +130,8 @@ pgrep -f "${APP_NAME}/Contents/MacOS/TelegramMicFix" >/dev/null \
   || { echo "The app didn't start. Its log: ~/Library/Logs/Telegram Mic Fix.log"; exit 1; }
 
 echo
-echo "Done: Telegram Mic Fix ${NEW} is running (tuning fork icon in the menu bar)."
+echo "Done: Telegram Mic Fix ${NEW} is running. It's in the Vibe Toolkit menu (or, without that menu, its own tuning fork icon)."
 if [ -z "${OLD}" ] || [ -n "${APP_CHANGED}" ]; then
   echo "If macOS asks to let Telegram Mic Fix use the microphone, click Allow."
 fi
-echo "Turn it off: tuning fork icon → Turn Off. Remove it: tuning fork icon → Uninstall Telegram Mic Fix…"
+echo "Turn it off or remove it from its menu: Turn Off, Uninstall Telegram Mic Fix…"

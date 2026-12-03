@@ -4,6 +4,11 @@ To ship a new version: add a section at the top (the first `## ` heading is the 
 run `bash package.sh` on a Mac with Xcode or its Command Line Tools. Running the new `install.sh` on a Mac that already has
 Telegram Mic Fix updates it in place and prints that section.
 
+## 1.6 — 2026-12-03
+- Its status is one clear line that names your mic once: "Not needed with MacBook Air Microphone", "JOUNIVO USB: needs the fix", "Telegram will record JOUNIVO USB through the fix" while Telegram is in front, and "Telegram is recording JOUNIVO USB through the fix" while you record. A second line appears only when you need to do something, like allowing microphone access.
+- A note from the last time Telegram was in front no longer stays on after you leave it.
+- After this update, macOS asks again to let it use the microphone: click Allow.
+
 ## 1.5 — 2026-12-02
 - Telegram Mic Fix is now in the Vibe Toolkit menu, with what it's doing, Pause for 1 Hour, Turn Off, Show Log and Uninstall. Its own tuning fork icon is hidden while that menu is there, and comes back within a minute if it isn't, so it never runs unseen.
 - After this update, macOS asks again to let it use the microphone: click Allow.

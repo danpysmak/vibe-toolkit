@@ -286,14 +286,26 @@ retire_legacy() {  # retire_legacy <ids>
   done
 }
 
+# Builds an app tool. The compiler's output (pages of harmless warnings) goes to a log, shown
+# only if the build fails.
+build_quietly() {  # build_quietly <id> <build script>
+  local log
+  log=$(mktemp -t vibe-toolkit-build.XXXXXX)
+  say "Building $(name_of "$1") $(available_version "$1") (a minute or two)…"
+  if ! bash "$2" > "${log}" 2>&1; then
+    tail -30 "${log}"
+    die "Building $(name_of "$1") failed: the end of its log is above (all of it: ${log}). Nothing of it was changed."
+  fi
+  rm -f "${log}"
+}
+
 install_app_tool() {  # app tools build and install themselves; vibe-toolkit records them
   local id="$1" src="${PKG}/tools/$1" build installer new
   build=$(conf "${src}/tool.conf" build); installer=$(conf "${src}/tool.conf" installer)
   new=$(available_version "${id}")
   # A zip from someone else comes with the app already built; a clone builds it.
   if ! grep -q "^## ${new} " "$(dirname "${src}/${installer}")/CHANGELOG.md" 2>/dev/null; then
-    say "Building $(name_of "${id}") ${new}…"
-    bash "${src}/${build}"
+    build_quietly "${id}" "${src}/${build}"
   fi
   bash "${src}/${installer}"
   # Its record, and what the Vibe Toolkit menu needs to show it (its icons).
@@ -677,7 +689,7 @@ cmd_share() {
     if [ "$(kind_of "${id}")" = app ]; then
       if is_mac; then
         build=$(conf "${PKG}/tools/${id}/tool.conf" build)
-        say "Building $(name_of "${id}")…"; bash "${PKG}/tools/${id}/${build}" >/dev/null
+        build_quietly "${id}" "${PKG}/tools/${id}/${build}"
       else
         say "Note: $(name_of "${id}") can only be built on a Mac, so this zip can't install it."
       fi

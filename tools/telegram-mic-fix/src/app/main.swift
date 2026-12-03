@@ -538,6 +538,9 @@ final class Controller: NSObject, NSMenuDelegate {
             log("the input is now \(CA.name(current)), changed by macOS or by hand while Telegram Mic Fix was switched in")
         }
 
+        // Why the last switch didn't happen only matters while Telegram is in front: an old reason
+        // would contradict the mic you're using now.
+        if !inTelegram { note = "" }
         guard enabled, inTelegram, let f = fix else { return }
         let name = CA.name(current)
         guard CA.hasInput(current), CA.telegramGetsWrong(current) else {
@@ -545,11 +548,11 @@ final class Controller: NSObject, NSMenuDelegate {
             return
         }
         guard micAllowed else { leaveInput("Needs microphone access"); return }
-        guard feed != nil else { leaveInput("Driver is incomplete: run install.sh again"); return }
+        guard feed != nil else { leaveInput("Its audio driver is incomplete: reinstall it with vibe-toolkit"); return }
         let ignore = ignoredRecorders()
         let busy = CA.recorders(on: current).filter { r in !ignore.contains { r.bundle.hasPrefix($0) } }
         if !busy.isEmpty {
-            leaveInput("Didn't switch: \(appNames(busy)) is using \(name)")
+            leaveInput("Not switching: \(appNames(busy)) is using \(name)")
             return
         }
         sourceUID = CA.uid(current)
@@ -691,7 +694,8 @@ final class Controller: NSObject, NSMenuDelegate {
     /// What the hub's menu shows: on/off, the status lines, and whether to offer microphone access.
     func publish(force: Bool = false) {
         let info: [String: String] = [
-            "enabled": enabled ? "1" : "0", "micAllowed": micAllowed ? "1" : "0",
+            // "micAllowed" = "0" only when access is missing *and* needed (the menu then offers it)
+            "enabled": enabled ? "1" : "0", "micAllowed": needsMicAccess ? "0" : "1",
             "lines": statusLines().joined(separator: "\n"), "version": appVersion,
         ]
         guard force || info != lastPublished else { return }
@@ -709,28 +713,44 @@ final class Controller: NSObject, NSMenuDelegate {
         }
     }
 
+    /// What its menu says: one line about what it's doing, naming your mic once, and a second
+    /// line only when you need to do something. Every case is in NOTES.md ("What its menu says").
     func statusLines() -> [String] {
-        guard enabled else { return ["Telegram records straight from your mic"] }
-        guard let f = fix else { return ["Its audio driver isn't loaded", "Run install.sh again to fix it"] }
-        var lines: [String] = []
+        guard enabled else { return ["Off: Telegram records straight from your mic"] }
+        guard let f = fix else { return ["Its audio driver isn't loaded", "Reinstall it: vibe-toolkit install telegram-mic-fix"] }
+        // Recording through the fix (in the 2 s after a recording ends, it's the lines below).
         if bridge.running {
             let who = appNames(CA.recorders(on: f))
-            lines.append(who.isEmpty ? "Recording just stopped: closing your mic"
-                                     : "Passing \(bridge.sourceName) to \(who) at 48 kHz")
-        } else if switched && CA.defaultInput == f {
-            lines.append("Telegram is active and will record through the fix")
-        } else if !note.isEmpty {
-            lines.append(note)
-        } else {
-            lines.append("Waiting for Telegram")
+            if !who.isEmpty { return ["\(who) is recording \(bridge.sourceName) through the fix"] }
         }
-        if !micAllowed { lines.append("Needs microphone access to work") }
         let current = CA.defaultInput
-        let mic = (switched && current == f ? sourceUID.flatMap { CA.device(uid: $0) } : nil) ?? current
-        if mic != f, mic != 0 {
-            lines.append("\(CA.name(mic)): " + (CA.telegramGetsWrong(mic) ? "needs the fix in Telegram" : "Telegram handles it"))
+        // You chose Telegram Mic Fix as the Mac's input yourself (we didn't switch it for Telegram).
+        if current == f && !switched {
+            return ["Your Mac's input is set to Telegram Mic Fix"] + (micAllowed ? [] : ["Needs microphone access"])
         }
-        return lines
+        // Your real mic: the one we switched away from, or the input.
+        let mic = (switched && current == f ? sourceUID.flatMap { CA.device(uid: $0) } : nil) ?? current
+        guard mic != 0, mic != f, CA.hasInput(mic) else { return ["No microphone connected"] }
+        let name = CA.name(mic)
+        guard CA.telegramGetsWrong(mic) else { return ["Not needed with \(name)"] }
+        let line: String
+        if switched && current == f {
+            line = "Telegram will record \(name) through the fix"
+        } else if note.hasPrefix("Not switching") || note.hasPrefix("Its audio driver") {
+            line = note  // Telegram is in front, and this is why the input was left alone
+        } else {
+            line = "\(name): needs the fix"
+        }
+        return micAllowed ? [line] : [line, "Needs microphone access"]
+    }
+
+    /// Microphone access matters only when the fix has a mic to pass through: not with a mic
+    /// Telegram handles itself.
+    var needsMicAccess: Bool {
+        guard enabled, !micAllowed, let f = fix else { return false }
+        let current = CA.defaultInput
+        if current == f { return true }
+        return current != 0 && CA.hasInput(current) && CA.telegramGetsWrong(current)
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -745,10 +765,10 @@ final class Controller: NSObject, NSMenuDelegate {
             item.target = self
             menu.addItem(item)
         }
-        info("Telegram Mic Fix: \(enabled ? "On" : "Off")")
+        info("Telegram Mic Fix")
         statusLines().forEach(info)
         menu.addItem(.separator())
-        if enabled && !micAllowed { action("Allow Microphone Access…", #selector(openMicSettings)) }
+        if needsMicAccess { action("Allow Microphone Access…", #selector(openMicSettings)) }
         action(enabled ? "Turn Off" : "Turn On", #selector(toggle))
         action("Show Log", #selector(showLog))
         menu.addItem(.separator())

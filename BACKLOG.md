@@ -8,12 +8,6 @@ fix and get an OK before building it or installing it on the Mac.
 - [ ] **Install on the other Mac** (the owner runs the Install line from `README.md`): moves
   typing-nag 1.4, layout-fix 1.0 (as Language Fix) and telegram-mic-fix 1.4 in. The Conductor Mac
   has run Vibe Toolkit 1.1 since 2026-12-02.
-- [ ] **Quieter Telegram Mic Fix builds:** `vibe-toolkit update` shows every compiler warning
-  while it builds Telegram Mic Fix (BlackHole's and Swift's, all harmless). Show them only if the
-  build fails.
-- [ ] **Telegram Mic Fix's installer still says "tuning fork icon in the menu bar"** at the end; it
-  should point to the Vibe Toolkit menu. Fix with its next version (a version bump rebuilds the
-  app, and macOS then asks for microphone access again).
 
 ## Open bugs
 
