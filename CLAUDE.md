@@ -103,6 +103,15 @@ through Conductor's `RunLocalCommand` tool, and the owner approves each command.
   version; the root `CHANGELOG.md` is Vibe Toolkit's own (hub + command). Its bullets become
   "What's new" in `vibe-toolkit install`/`update`. Write them for the user, describing what
   they'll notice. Commit the tool's source, docs and CHANGELOG together with the version bump.
+- **Every change that reaches a Mac gets a new version, above main's.** `vibe-toolkit update`
+  installs a tool only when its version differs from the installed one, so a change shipped
+  under a number a Mac already has never arrives there, and nothing says so. Two workspaces that
+  don't know about each other can both take the same next number, so **right before merging a
+  PR: `git fetch origin && git merge origin/main`, then `bash test/run-all.sh` again.** If main
+  already has your number (the CHANGELOG conflicts, or `test/version-check.sh` says so), move
+  your bullets to a new section numbered above main's, on top. Never add them to a section that's
+  already on main, and never keep two sections with the same number. Docs and tests don't need
+  a new version; the top of `test/version-check.sh` lists what does.
 - **Generated files are never committed:** `share/` and `tools/*/share/` (zips and builds),
   `*.wav`, `tools/language-fix/test/cases.lua`. See `.gitignore`.
 - **Installing is `vibe-toolkit`'s job,** not the tools': fresh install, update (`Updating A →
@@ -173,6 +182,10 @@ anything beyond its folder. Check it against "The repo is public" above. Once me
   the real Mac.
 - `test/install-test.sh` works on a throwaway copy of the package. Never point `vibe-toolkit
   update` at the workspace repo: it runs `git pull`.
+- `test/version-check.sh` (part of `run-all.sh`) fetches `main` and compares this branch with
+  it, uncommitted files included. It fails while a change that reaches the Mac has no new version
+  yet, so expect it to fail mid-work until you add the CHANGELOG section. Its own tests are in
+  `test/version-check-test.sh`.
 
 ## Shell portability (bugs that already happened)
 
@@ -187,3 +200,4 @@ anything beyond its folder. Check it against "The repo is public" above. Once me
 ## Git
 
 - `main` is the only long-lived branch. Work on a feature branch and open a PR into `main`.
+- Before merging a PR, bring it up to date with `main` and run the tests again (see Versioning).
