@@ -1,17 +1,14 @@
 # Backlog
 
 Open bugs, follow-ups and ideas. Each item says where it came from. Per CLAUDE.md, propose a
-fix and get an OK before building it or installing it on the Mac.
+fix and get an OK before building it.
 
 ## Next
 
-- [ ] **See Look Away 1.0 on a real Mac.** Installed on the Conductor Mac on 2026-12-03 and loads
-  cleanly, but no break has been watched yet: how the dusk and fades look, over a full-screen app,
-  on a second display, clicks passing through, Esc, and that a video call holds a break
-  (`hs.camera`). Take a Break Now is the quick way to check.
-- [ ] **Install on the other Mac** (the owner runs the Install line from `README.md`): moves
-  typing-nag 1.4, layout-fix 1.0 (as Language Fix) and telegram-mic-fix 1.4 in, and offers Look
-  Away. The Conductor Mac has run Vibe Toolkit since 2026-12-02 (1.3 since 2026-12-03).
+- [ ] **See Look Away 1.0 on a real Mac.** It loads cleanly on one, but no break has been watched
+  yet: how the dusk and fades look, over a full-screen app, on a second display, clicks passing
+  through, Esc, and that a video call holds a break (`hs.camera`). Take a Break Now is the quick
+  way to check.
 
 ## Open bugs
 
@@ -40,8 +37,6 @@ fix and get an OK before building it or installing it on the Mac.
   by 2026-11-14 (originals may still be in the Trash). Terminal can't read the Trash (no Full Disk
   Access), so the owner has to look in Finder. Commit it from the Mac: copying it through command
   output corrupted it before.
-- [x] ~~Confirm the repo matches what's installed on the Mac~~: checked 2026-12-01, it doesn't
-  (only typing nag 1.1). See CLAUDE.md. `vibe-toolkit` now shows this any time.
 - [x] ~~Automated tests for typing-nag~~: `tools/typing-nag/test/test.lua`, 55 checks.
 - [x] ~~One top-level command to install, update or uninstall any tool~~: `vibe-toolkit`.
 
