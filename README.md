@@ -146,7 +146,7 @@ hub/                 the hub: hub.lua (menu bar icon, menus, on/off), icons/, te
 tools/<tool>/        one folder per tool: tool.conf, the tool, README, CHANGELOG, NOTES, tests
 lib/make_icons.swift draws icons from SF Symbols (on a Mac)
 templates/           the starting point for a new tool (copied when one is built)
-test/                the strict fake Hammerspoon, the installer test, run-all.sh
+test/                the strict fake Hammerspoon, the installer test, the version check, run-all.sh
 CLAUDE.md            how to work on this repo (for AI agents and for me)
 BACKLOG.md           open bugs, follow-ups and ideas
 ```
@@ -163,4 +163,5 @@ bash test/run-all.sh     # everything below; needs lua 5.4 and node
 | Typing Nag: simulator | anywhere with `lua` | `lua tools/typing-nag/test/test.lua` |
 | The hub: menus, states, pinning, broken tools | anywhere with `lua` | `lua hub/test/test.lua` |
 | `vibe-toolkit`: install, move-in, update, uninstall, share, new | Linux sandbox (fakes `/Applications` with sudo) | `bash test/install-test.sh` |
+| Version numbers: every change that reaches a Mac has a new one, above `main`'s | anywhere with `git` (fetches `main`) | `bash test/version-check.sh`; its own tests: `bash test/version-check-test.sh` |
 | Telegram Mic Fix | on the Mac, by hand | see `tools/telegram-mic-fix/NOTES.md` |
