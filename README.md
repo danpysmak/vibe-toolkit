@@ -84,6 +84,7 @@ rest: what it's doing, Turn Off, **that tool's own settings**, and Uninstall:
    Turn Off
    Take a Break Now
    Chime When Done ✓
+   How It Works ▸
    Uninstall Look Away…
    Version 1.0
 ```

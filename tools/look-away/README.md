@@ -4,23 +4,21 @@ The 20-20-20 rule, done gently: every 20 minutes of screen time, your screen fad
 seconds and asks you to look out the window. A soft chime tells you when it's over, since your
 eyes are somewhere else.
 
-## What you'll notice
+## How it works
 
-- The screen fades to near-dark over 2 seconds. In the middle there's one line, **Look out the
-  window**, with a thin line under it that shortens over the 20 seconds. Nothing else: no buttons,
-  no numbers.
-- When the 20 seconds are up, a soft two-note chime plays and the screen fades back.
-- You can keep working if you have to: clicks go through to your apps. **Esc** ends a break early.
-  "Esc to skip" shows at the bottom of the screen once you touch the keyboard or mouse.
+The same six lines as Look Away → How It Works in its menu:
 
-## When a break comes, and when it doesn't
+- Every 20 minutes, the screen fades for 20 seconds
+- Look out the window until the chime
+- Esc skips a break
+- Waits for a pause in your typing
+- Waits while your camera is on
+- 5 minutes without touching the Mac counts as a break
 
-- **After 20 minutes at the Mac.**
-- **Never mid-sentence:** a break that's due waits until you stop typing for 2 seconds (at most a
-  minute).
-- **Not during video calls:** while your camera is on, it waits until the call is over.
-- **Stepping away counts as a break:** if the screen locks or sleeps, or nothing is touched for 5
-  minutes, the 20 minutes start over when you're back.
+A few details: a thin line under the message shortens as the seconds pass. Clicks go through to
+your apps, and a menu you open shows on top. "Esc to skip" appears at the bottom once you touch
+the keyboard or mouse. A break waits at most a minute for a pause in your typing, and locking the
+screen counts as stepping away too.
 
 ## Use
 
@@ -32,6 +30,7 @@ Vibe Toolkit menu bar icon → Look Away:
 | Turn Off | no breaks until you choose Turn On |
 | Take a Break Now | a break right away: to try it, or when your eyes feel tired |
 | Chime When Done | the chime at the end of a break (on by default); checking it plays it |
+| How It Works ▸ | the six lines above, with your own settings' numbers |
 | Uninstall Look Away… | removes it and its settings, and checks that they're gone |
 
 ## Settings

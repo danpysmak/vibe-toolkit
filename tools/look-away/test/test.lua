@@ -1,7 +1,7 @@
 -- Simulator tests for look-away.lua on the strict fake Hammerspoon (test/hs-stub.lua): when a
 -- break comes (20 minutes of screen time, a pause in typing, not during a video call, not after
 -- stepping away), what it draws, the horizon line, Esc, the hint, the chime, sleep and lock,
--- several displays, the menu and the settings file.
+-- several displays, the menu, How It Works and the settings file.
 -- Run from the repo: lua tools/look-away/test/test.lua
 local DIR = arg[0]:match("^(.*)/test/[^/]+$") or "."
 local stub = dofile(DIR .. "/../../test/hs-stub.lua")
@@ -228,6 +228,28 @@ fresh({ every = "soon", seconds = -3, message = 42 })
 check("nonsense in the settings file: the defaults", status() == "Next break in 20 min", status())
 M.menu()[1].fn()
 check("…and the default message", textOf(onScreen().backs[1]) == "Look out the window")
+
+-- ---------- 13. How It Works ----------
+local function how()
+  local out = {}
+  for _, it in ipairs(item("How It Works").menu) do
+    check("How It Works: every line is grey information", it.title == "-" or it.disabled == true, it.title)
+    out[#out + 1] = it.title
+  end
+  return table.concat(out, " | ")
+end
+fresh()
+check("How It Works: the six rules", how() == "Every 20 minutes, the screen fades for 20 seconds | Look out the window until the chime"
+  .. " | Esc skips a break | - | Waits for a pause in your typing | Waits while your camera is on"
+  .. " | 5 minutes without touching the Mac counts as a break", how())
+check("How It Works: it's the last of its items", M.menu()[3].title == "How It Works")
+item("Chime When Done").fn()
+check("How It Works: chime off", how():find("Look out the window until the screen comes back", 1, true) ~= nil, how())
+fresh({ every = 1, seconds = 1, away = 1, waitForCamera = false, message = "Rest your eyes." })
+check("How It Works: follows the settings file", how() == "Every minute, the screen fades for 1 second | Rest your eyes until the chime"
+  .. " | Esc skips a break | - | Waits for a pause in your typing | 1 minute without touching the Mac counts as a break", how())
+fresh({ every = 30, seconds = 30 })
+check("How It Works: other numbers", how():find("Every 30 minutes, the screen fades for 30 seconds", 1, true) == 1, how())
 
 print(("look-away: %d passed, %d failed"):format(pass, fail))
 os.exit(fail == 0 and 0 or 1)
