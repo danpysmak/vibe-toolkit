@@ -5,7 +5,7 @@ run `bash package.sh` on a Mac with Xcode or its Command Line Tools. Running the
 Telegram Mic Fix updates it in place and prints that section.
 
 ## 1.6 — 2026-12-03
-- Its status is easier to read. With a mic Telegram handles itself it says just "Not needed with MacBook Air Microphone"; with the JOUNIVO it says "JOUNIVO USB: needs the fix", and "Telegram will record through the fix" while Telegram is in front.
+- Its status is one clear line that names your mic once: "Not needed with MacBook Air Microphone", "JOUNIVO USB: needs the fix", "Telegram will record JOUNIVO USB through the fix" while Telegram is in front, and "Telegram is recording JOUNIVO USB through the fix" while you record. A second line appears only when you need to do something, like allowing microphone access.
 - A note from the last time Telegram was in front no longer stays on after you leave it.
 - After this update, macOS asks again to let it use the microphone: click Allow.
 
