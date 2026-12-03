@@ -396,6 +396,7 @@ do
   check("real tools: each row has its tool's icon", items[1].image ~= nil and items[2].image ~= nil and items[3].image ~= nil)
   check("real tools: Look Away's status and own items", sim.find(items, "Look Away", "Next break in 20 min") ~= nil
     and sim.find(items, "Look Away", "Take a Break Now") ~= nil and sim.find(items, "Look Away", "Chime When Done").checked == true)
+  check("real tools: Look Away's How It Works", sim.find(items, "Look Away", "How It Works", "Esc skips a break") ~= nil)
   check("real tools: Look Away has no quick actions and can't pause", #under("Look Away") == 0 and not sim.find(items, "Look Away", "Pause"))
   click("Look Away", "Take a Break Now")
   check("real tools: Take a Break Now dims the screen", #sim.visible() == 2 and sim.hotkeys[2].key == "escape" and sim.hotkeys[2].on == true)

@@ -32,6 +32,15 @@ The idea: **the screen gets quiet instead of asking for attention**, so your eye
   and out the window when it ends. The chime (`make_sound.py`) is two soft mallet notes rising a
   fifth, C5 then G5, about -6 dBFS, played at volume 0.6: a cue, not an alert.
 - No buttons, no numbers, no icon in the break; no stats or streaks; no snooze.
+- **How It Works ▸** in its menu: six grey lines, so someone you share it with can learn the
+  rules (the owner's request, 2026-12-03). Rules, not exceptions: "5 minutes without touching
+  the Mac counts as a break" explains the long-movie case without a line of its own. The lines
+  use this Mac's settings (every, seconds, away, the message, the camera check, the chime), so
+  they're always true. A submenu rather than a window (nothing to open or close, no new kind of
+  UI) or an `hs.dialog` alert (that blocks Hammerspoon, so Typing Nag would stop counting while
+  it's open). Grey, like every information line in Vibe Toolkit's menus; black would look
+  clickable. The same lines are in `README.md`: keep them in step. Left out on purpose: locking
+  the screen (stepping away covers it), the one-minute cap on waiting for a pause, the mic.
 
 The mockups were HTML rendered in the sandbox with Inter standing in for the system font
 (`.context/` of that session, not kept). The numbers above are the spec.
@@ -87,11 +96,11 @@ The mockups were HTML rendered in the sandbox with Inter standing in for the sys
 
 ## Testing status
 
-- `lua tools/look-away/test/test.lua` (70 checks, on the strict stub, which now models
+- `lua tools/look-away/test/test.lua` (129 checks, on the strict stub, which now models
   `hs.host`, `hs.camera`, `hs.caffeinate.watcher`, `hs.screen` and canvas show/hide/fades/levels
   with every element attribute checked): the 20 minutes, waiting for a pause and its cap, the
   camera, away and back, lock/sleep/wake, what's drawn and where, the horizon line, the hint, Esc,
-  the chime, two displays, Turn Off, the settings file.
+  the chime, two displays, Turn Off, the settings file, How It Works.
 - **Not yet seen on a real Mac** (as of 1.0): how the dusk and the fades look, the canvas over
   full-screen apps and on a second display, clicks passing through, Esc, and `hs.camera` during a
   real call. Take a Break Now is the quick way to check.

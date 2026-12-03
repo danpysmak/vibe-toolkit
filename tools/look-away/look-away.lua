@@ -195,6 +195,25 @@ function M.status()
   return { ("Next break in %d min"):format(math.ceil(left / 60)) }
 end
 
+-- How It Works: the rules in six grey lines, true for this Mac's settings. Rules, not exceptions:
+-- "5 minutes without touching the Mac counts as a break" already explains why a long movie gets
+-- no breaks. The same lines are in README.md; keep them in step.
+local function count(n, unit) return ("%g %s%s"):format(n, unit, n == 1 and "" or "s") end
+local function howItWorks()
+  local items = {}
+  local function line(s) items[#items + 1] = { title = s, disabled = true } end
+  local look = cfg.message:gsub("[%s%.!]+$", "")
+  line(("Every %s, the screen fades for %s"):format(cfg.every == 1 and "minute" or count(cfg.every, "minute"),
+    count(cfg.seconds, "second")))
+  line(look .. (chimeOn and " until the chime" or " until the screen comes back"))
+  line("Esc skips a break")
+  items[#items + 1] = { title = "-" }
+  line("Waits for a pause in your typing")
+  if cfg.waitForCamera then line("Waits while your camera is on") end
+  line(count(cfg.away, "minute") .. " without touching the Mac counts as a break")
+  return items
+end
+
 function M.menu()
   return {
     { title = "Take a Break Now", fn = function() startBreak() end },
@@ -203,6 +222,7 @@ function M.menu()
         hs.settings.set(KEY .. "chime", chimeOn)
         if chimeOn then playChime() end
       end },
+    { title = "How It Works", menu = howItWorks() },
   }
 end
 
