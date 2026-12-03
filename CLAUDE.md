@@ -7,7 +7,9 @@ the menu, the command), then `hub/NOTES.md` for how the toolkit is built, then t
 
 ## Working with the owner (read this first)
 
-These rules come from the build chats in `docs/history/`. Breaking them caused real friction.
+These rules come from the chats the tools were built in. Breaking them caused real friction.
+(The chats were in `docs/history/` until 2026-12-03; they're still in the git history:
+`git show f3724ff:docs/history/README.md`.)
 
 - **Diagnose, then propose, then build.** For a new problem, explain what you found and the fix
   you'd build, with trade-offs, and wait for a go-ahead before implementing.
@@ -38,6 +40,20 @@ These rules come from the build chats in `docs/history/`. Breaking them caused r
 - **Report honestly.** Say what was tested where (Linux simulator vs. the real Mac) and what
   wasn't tested.
 
+## The repo is public
+
+Friends install from it, so every file, commit and PR is public. That's fine for the usual
+details of a home project: the owner's name and email in commits, their Mac, apps, devices and
+preferences in the notes. What must never go in:
+- **Secrets:** passwords, keys, tokens, recovery codes. A tool that needs one reads it on the Mac
+  (from the Keychain or the user's settings file), never from the repo.
+- **Private data:** documents or their contents, ID or bank numbers, date of birth, home address,
+  phone number, health details, private messages or recordings. Test data is made up.
+
+If a tool would need or touch anything like that, **say so in chat before building it**: what it
+would touch, and how the data stays on the Mac and out of the repo. Do this even when the owner
+doesn't bring it up; they may have forgotten the repo is public.
+
 ## The owner's Macs (as of 2026-11; installed state checked 2026-12-02)
 
 The owner has **two Macs**, and Vibe Toolkit must work the same on both (and on a friend's):
@@ -48,7 +64,7 @@ The owner has **two Macs**, and Vibe Toolkit must work the same on both (and on 
   Telegram Mic Fix 1.5, all in the bag; Accessibility and microphone access granted. (Before:
   only typing nag 1.1.)
 - **The other Mac** (not reachable from here): the latest pre-toolkit versions (typing-nag 1.4,
-  layout-fix 1.0, telegram-mic-fix 1.4); the build chats in `docs/history/` happened on it. The
+  layout-fix 1.0, telegram-mic-fix 1.4); the build chats happened on it. The
   owner installs there by running the Install line from `README.md` themselves.
 
 Recorded in the build chats (which Mac each fact came from wasn't noted; check before relying on it):
@@ -145,7 +161,8 @@ tools/<id>/icons` (`--sheet` draws candidates to choose from).
 to `<id>.lua`, replace `__ID__`, `__NAME__`, `__DATE__`), fill in its files, draw its icon on the
 Mac, write tests (on `test/hs-stub.lua`), add a row to each table in `README.md` (including
 "Everything Vibe Toolkit puts on the Mac"), and extend `test/install-test.sh` if it installs
-anything beyond its folder. Once merged, `vibe-toolkit update` offers it on each Mac.
+anything beyond its folder. Check it against "The repo is public" above. Once merged,
+`vibe-toolkit update` offers it on each Mac.
 
 ## Testing
 

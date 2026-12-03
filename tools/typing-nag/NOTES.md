@@ -1,7 +1,6 @@
 # typing-nag: maintainer notes
 
-What the code doesn't tell you. User-facing docs are in `README.md`, and the full build chats are
-in `../../docs/history/01-*` and `02-*`, plus the icon part of `04-*`. How Vibe Toolkit loads and
+What the code doesn't tell you. User-facing docs are in `README.md`. How Vibe Toolkit loads and
 controls it is in `../../hub/NOTES.md`.
 
 ## Why it exists

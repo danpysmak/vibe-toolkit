@@ -1,8 +1,7 @@
 # language-fix: maintainer notes
 
-What the code doesn't tell you. User-facing docs are in `README.md`, and the full build chat is
-`../../docs/history/03-layout-fix-1.0.md` (it was called layout-fix then). How Vibe Toolkit loads and controls it is in
-`../../hub/NOTES.md`.
+What the code doesn't tell you. User-facing docs are in `README.md`. How Vibe Toolkit loads and
+controls it is in `../../hub/NOTES.md`.
 
 ## Why it exists
 
