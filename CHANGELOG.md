@@ -4,6 +4,11 @@ Vibe Toolkit itself: the hub (its menu bar icon) and the `vibe-toolkit` command.
 own `CHANGELOG.md` in `tools/<tool>/`. To ship a new version, add a section at the top: the first
 `## ` heading is the version, and its bullets are what the installer prints as "What's new".
 
+## 1.2 — 2026-12-03
+- Things you use often sit right under their tool in the Vibe Toolkit menu, indented, instead of a submenu away: Typing Nag's Pause for 1 Hour.
+- Only Typing Nag can be paused; the other tools have Turn Off. Pause All and Resume All are gone.
+- The dot on the bag now only means a tool is paused. A tool you turned off doesn't change the icon.
+
 ## 1.1 — 2026-12-02
 - One icon for everything: Telegram Mic Fix is now in the Vibe Toolkit menu too, and Typing Nag no longer adds its own icon unless you ask for it.
 - Each tool's menu now has that tool's own settings, instead of an Edit Settings… item that opened a file.

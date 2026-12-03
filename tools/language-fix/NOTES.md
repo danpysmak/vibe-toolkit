@@ -21,7 +21,7 @@ right, but it was slow (about 1 s per press) and often did nothing. See `referen
 ## How it works
 
 1. A Hammerspoon hotkey catches ⌘' before any app sees it. Since 1.1 it's created at load and
-   enabled by the hub's `start()` (disabled by `stop()`: Pause, Turn Off), so pausing gives ⌘'
+   enabled by the hub's `start()` (disabled by `stop()`: Turn Off), so turning it off gives ⌘'
    back to the app in front. `stop()` also puts the clipboard back at once if a conversion is in
    flight.
 2. It saves the clipboard, sends ⌘C and waits for the clipboard's change count to move.

@@ -25,7 +25,7 @@ Vibe Toolkit icon → Typing Nag:
 | Item | What it does |
 |---|---|
 | *N nags today* | today's count; starts over at midnight |
-| Pause for 1 Hour | quiet for an hour, then back on by itself (also across restarts) |
+| Pause for 1 Hour | right under Typing Nag in the Vibe Toolkit menu: quiet for an hour, then back on by itself (also across restarts); Resume Now while paused |
 | Turn Off | quiet until you choose Turn On |
 | Sound ▸ | pick a sound (plays on select), Random from the Pack, or any macOS sound |
 | Voice Escalation | robot voice from the 2nd nag in one burst; uncheck to silence |

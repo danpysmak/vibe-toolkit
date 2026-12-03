@@ -42,7 +42,8 @@ never for short things like a few words, search queries or shortcuts.
 - **Pause lasts 1 hour, then resumes by itself** (1.1). The owner didn't want an indefinite
   pause they'd forget about. The deadline is wall-clock time, so it survives sleep and reloads.
   Since 1.5 the hub does this for every tool, and there's also Turn Off (the owner agreed to it
-  on 2026-12-01; the hub icon's dot is the reminder that something is off). The `pauseFor`
+  on 2026-12-01). Since 1.7 Pause for 1 Hour is a quick action right under its row, and Typing
+  Nag is the only tool that pauses (2026-12-03); the bag's dot shows it's paused. The `pauseFor`
   setting went away with it.
 - **The daily count resets at local midnight** (1.1). Before, it only reset on the first nag of
   the new day. A 5 s tick and every menu open check the date.
