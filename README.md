@@ -21,10 +21,11 @@ line: it moves them in, keeping your settings.
 | [**Typing Nag**](tools/typing-nag/) | I hand-type long sentences instead of dictating | Plays a sound (a club bonk by default) once you hand-type 60+ characters in one go. Short text never triggers it. | 1.7 |
 | [**Language Fix**](tools/language-fix/) | Text typed with the keyboard set to the wrong language (`ghbdtn` instead of `привет`) | Select the text and press **⌘'**. It's retyped in the other language (English ⇄ Russian), and the keyboard switches to it too. | 1.2 |
 | [**Telegram Mic Fix**](tools/telegram-mic-fix/) | Telegram voice messages recorded with the JOUNIVO USB mic sound like Donald Duck | While Telegram is the active app, it routes the mic through a virtual 48 kHz mic. Nothing changes in any other app. | 1.5 |
+| [**Look Away**](tools/look-away/) | Staring at the screen for hours (the 20-20-20 rule: every 20 minutes, look 20 feet away for 20 seconds) | Every 20 minutes the screen fades to dusk for 20 seconds with one line, "Look out the window", and a soft chime says when it's over. It waits until you pause typing, skips video calls, and stepping away counts as a break. | 1.0 |
 
 | Tool | Runs as | Needs |
 |---|---|---|
-| Typing Nag, Language Fix | a tool inside the Vibe Toolkit hub, in [Hammerspoon](https://www.hammerspoon.org) | Homebrew (Hammerspoon is installed if missing) + Accessibility permission for Hammerspoon |
+| Typing Nag, Language Fix, Look Away | a tool inside the Vibe Toolkit hub, in [Hammerspoon](https://www.hammerspoon.org) | Homebrew (Hammerspoon is installed if missing); Typing Nag and Language Fix also need Accessibility permission for Hammerspoon |
 | Telegram Mic Fix | its own app + an audio driver (patched [BlackHole](https://github.com/ExistentialAudio/BlackHole)), shown and controlled in the Vibe Toolkit menu | macOS 15+, Xcode Command Line Tools to build, your password once, microphone permission |
 
 Each tool's own README explains what it does and its settings. Its `NOTES.md` covers why it's
@@ -53,6 +54,7 @@ One icon, a duffle bag, holds every tool:
 
  ┌──────────────────────────────────────────┐
  │ [cursor] Language Fix                  ▸ │
+ │ [binocs] Look Away                     ▸ │
  │ [fork]   Telegram Mic Fix · Off        ▸ │  ← a row says its state only when it isn't on
  │ [mic]    Typing Nag                    ▸ │
  │             Pause for 1 Hour             │  ← a quick action, right under its tool, indented
@@ -76,6 +78,15 @@ rest: what it's doing, Turn Off, **that tool's own settings**, and Uninstall:
    Show Count in Menu Bar                                               Version 1.5
    Uninstall Typing Nag…
    Version 1.7
+
+ Look Away ▸
+   Next break in 12 min
+   Turn Off
+   Take a Break Now
+   Chime When Done ✓
+   How It Works ▸
+   Uninstall Look Away…
+   Version 1.0
 ```
 
 - **Only the bag, unless you ask.** Typing Nag can also show its own icon with today's count
@@ -121,6 +132,7 @@ checks.
 | Hammerspoon | `/Applications/Hammerspoon.app` + a `.vibe-toolkit-installed-hammerspoon` marker, but only if Vibe Toolkit installed it | Accessibility permission; Hammerspoon's menu bar icon hidden (only if Vibe Toolkit installed it) |
 | Typing Nag | `tools/typing-nag/` and `config/typing-nag.lua` in the folder above | `typingNag.*` keys in Hammerspoon's settings |
 | Language Fix | `tools/language-fix/` and `config/language-fix.lua` | `languageFix.*` keys (none so far) |
+| Look Away | `tools/look-away/` and `config/look-away.lua` | `lookAway.*` keys (the chime on/off) |
 | Telegram Mic Fix | `~/Applications/Telegram Mic Fix.app`, `~/Library/LaunchAgents/local.telegram-mic-fix.plist`, `/Library/Audio/Plug-Ins/HAL/TelegramMicFix.driver`, `~/Library/Preferences/local.telegram-mic-fix.plist`, `~/Library/Logs/Telegram Mic Fix.log`; `tools/telegram-mic-fix/` (its record and icon) in the folder above | Microphone permission |
 
 ## Rules every tool follows
@@ -161,6 +173,7 @@ bash test/run-all.sh     # everything below; needs lua 5.4 and node
 |---|---|---|
 | Language Fix: conversion and simulator | anywhere with `node` + `lua` | `node tools/language-fix/test/reference.js && lua tools/language-fix/test/test.lua` |
 | Typing Nag: simulator | anywhere with `lua` | `lua tools/typing-nag/test/test.lua` |
+| Look Away: simulator | anywhere with `lua` | `lua tools/look-away/test/test.lua` |
 | The hub: menus, states, pinning, broken tools | anywhere with `lua` | `lua hub/test/test.lua` |
 | `vibe-toolkit`: install, move-in, update, uninstall, share, new | Linux sandbox (fakes `/Applications` with sudo) | `bash test/install-test.sh` |
 | Version numbers: every change that reaches a Mac has a new one, above `main`'s | anywhere with `git` (fetches `main`) | `bash test/version-check.sh`; its own tests: `bash test/version-check-test.sh` |

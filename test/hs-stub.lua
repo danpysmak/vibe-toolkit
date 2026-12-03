@@ -42,7 +42,10 @@ function M.new(opts)
     hotkeys = {}, watchers = {}, reloads = 0, consoleOpened = 0, menuIcon = nil, autoLaunch = nil,
     ax = opts.ax ~= false, dialogAnswer = nil, dialogs = {}, frontApp = "com.apple.TextEdit",
     played = {}, settings = {}, printed = {}, urls = {}, dialogInfo = {}, posted = {}, noteWatchers = {},
+    canvases = {}, caffeinateWatchers = {}, cameras = { { inUse = false } },
+    screens = { { x = 0, y = 0, w = 1512, h = 982 } },
   }
+  sim.lastInput = sim.clock  -- hs.host.idleTime() is the time since this; sim.key and sim.touch() move it
 
   -- ---------- clock ----------
   os.time = function(t) if t then return realTime(t) end return math.floor(sim.clock) end
@@ -145,10 +148,55 @@ function M.new(opts)
     end,
     defaultFonts = { menuBar = { name = ".AppleSystemUIFont", size = 13 } },
   })
+  -- The element attributes hs.canvas knows (a subset: what the tools use), and their allowed values.
+  local ELEMENT_KEYS = { type = true, frame = true, action = true, fillColor = true, strokeColor = true,
+    strokeWidth = true, fillGradient = true, fillGradientColors = true, fillGradientCenter = true,
+    roundedRectRadii = true, text = true, textSize = true, textColor = true, textAlignment = true,
+    textFont = true, image = true, center = true, radius = true, startAngle = true, endAngle = true }
+  local ELEMENT_TYPES = { arc = true, circle = true, ellipticalArc = true, image = true, oval = true,
+    points = true, rectangle = true, resetClip = true, segments = true, text = true, canvas = true }
+  local LEVELS = { normal = true, floating = true, modalPanel = true, mainMenu = true, status = true,
+    popUpMenu = true, overlay = true, screenSaver = true }
+  local BEHAVIORS = { default = true, canJoinAllSpaces = true, moveToActiveSpace = true, managed = true,
+    transient = true, stationary = true, participatesInCycle = true, ignoresCycle = true,
+    fullScreenPrimary = true, fullScreenAuxiliary = true }
+  local function isColor(c)
+    if type(c) ~= "table" then return false end
+    for k, v in pairs(c) do
+      if not (k == "red" or k == "green" or k == "blue" or k == "alpha" or k == "white") or type(v) ~= "number" then return false end
+    end
+    return true
+  end
+  local function isRect(f)
+    return type(f) == "table" and type(f.x) == "number" and type(f.y) == "number" and type(f.w) == "number" and type(f.h) == "number"
+  end
+  local function checkElement(e, i)
+    want(type(e) == "table" and ELEMENT_TYPES[e.type], "canvas element " .. i .. " needs a known type")
+    for k, v in pairs(e) do
+      want(ELEMENT_KEYS[k], "canvas element " .. i .. ": unknown attribute " .. tostring(k))
+      if k == "frame" then want(isRect(v), "canvas element " .. i .. ": frame needs numeric x, y, w, h") end
+      if k == "fillColor" or k == "strokeColor" or k == "textColor" then want(isColor(v), "canvas element " .. i .. ": " .. k .. " must be a color table") end
+      if k == "fillGradient" then want(v == "none" or v == "linear" or v == "radial", "canvas element " .. i .. ": fillGradient is none, linear or radial") end
+      if k == "fillGradientColors" then
+        want(type(v) == "table" and #v >= 2, "canvas element " .. i .. ": fillGradientColors needs two or more colors")
+        for _, c in ipairs(v) do want(isColor(c), "canvas element " .. i .. ": a gradient color must be a color table") end
+      end
+      if k == "textAlignment" then want(v == "left" or v == "right" or v == "center" or v == "justified" or v == "natural", "canvas element " .. i .. ": bad textAlignment") end
+      if k == "textSize" then want(type(v) == "number" and v > 0, "canvas element " .. i .. ": textSize must be a number") end
+      if k == "text" then want(type(v) == "string" or (type(v) == "table" and v.__styled), "canvas element " .. i .. ": text must be a string or styledtext") end
+      if k == "image" then want(isImage(v), "canvas image element needs an hs.image") end
+      if k == "action" then want(v == "fill" or v == "stroke" or v == "strokeAndFill" or v == "clip" or v == "build" or v == "skip", "canvas element " .. i .. ": bad action") end
+      if k == "roundedRectRadii" then want(type(v) == "table" and type(v.xRadius) == "number" and type(v.yRadius) == "number", "canvas element " .. i .. ": roundedRectRadii needs xRadius and yRadius") end
+    end
+  end
   local canvas = strict("hs.canvas", {
+    windowLevels = strict("hs.canvas.windowLevels", { normal = 0, floating = 3, modalPanel = 8, utility = 19,
+      dock = 20, mainMenu = 24, status = 25, popUpMenu = 101, overlay = 102, help = 200, dragging = 500, screenSaver = 1000 }),
     new = function(frame)
-      want(type(frame) == "table" and frame.w and frame.h, "canvas.new needs a frame")
-      local c = { frame = frame, elements = {}, deleted = false }
+      want(isRect(frame), "canvas.new needs a frame with numeric x, y, w, h")
+      local c = { frame = frame, elements = {}, deleted = false, shown = false }
+      sim.canvases[#sim.canvases + 1] = c
+      local function fade(t) want(t == nil or (type(t) == "number" and t >= 0), "a fade time must be a number of seconds") end
       local obj = {
         minimumTextSize = function(_, i, st)
           want(type(i) == "number", "minimumTextSize needs an element index")
@@ -158,15 +206,38 @@ function M.new(opts)
         frame = function(_, f) if f then c.frame = f end return c.frame end,
         imageFromCanvas = function()
           want(not c.deleted, "canvas used after delete")
-          for i, e in ipairs(c.elements) do
-            want(type(e) == "table" and e.type, "canvas element " .. i .. " needs a type")
-            if e.type == "image" then want(isImage(e.image), "canvas image element needs an hs.image") end
-          end
+          for i, e in ipairs(c.elements) do checkElement(e, i) end
           local out = newImage(c.frame.w, c.frame.h, "canvas")
           out._info().elements = c.elements
           return out
         end,
-        delete = function() c.deleted = true end,
+        show = function(self, t)
+          want(not c.deleted, "canvas used after delete"); fade(t)
+          for i, e in ipairs(c.elements) do checkElement(e, i) end
+          c.shown, c.fadeIn = true, t; return self
+        end,
+        hide = function(self, t) want(not c.deleted, "canvas used after delete"); fade(t); c.shown = false; return self end,
+        level = function(self, l)
+          want(not c.deleted, "canvas used after delete")
+          want(LEVELS[l] or type(l) == "number", "canvas:level: unknown level " .. tostring(l))
+          c.level = l; return self
+        end,
+        behavior = function(self, b)
+          want(not c.deleted, "canvas used after delete")
+          want(type(b) == "table", "canvas:behavior: pass a list of hs.canvas.windowBehaviors keys")
+          for _, k in ipairs(b) do want(BEHAVIORS[k], "canvas:behavior: unknown behavior " .. tostring(k)) end
+          c.behavior = b; return self
+        end,
+        elementAttribute = function(self, i, k, v)
+          want(not c.deleted, "canvas used after delete")
+          want(type(i) == "number" and c.elements[i], "elementAttribute: no element " .. tostring(i))
+          want(ELEMENT_KEYS[k], "elementAttribute: unknown attribute " .. tostring(k))
+          if v == nil then return c.elements[i][k] end
+          c.elements[i][k] = v
+          checkElement(c.elements[i], i)
+          return self
+        end,
+        delete = function(_, t) fade(t); c.deleted, c.shown, c.fadeOut = true, false, t end,
       }
       return setmetatable({}, {
         __index = function(_, k)
@@ -271,6 +342,7 @@ function M.new(opts)
   -- Types text on the fake keyboard. o.pid ~= 0 means synthetic; o.flags, o.code for special keys.
   function sim.key(chars, o)
     o = o or {}
+    sim.lastInput = sim.clock
     local ev = strict("event", {
       getProperty = function(_, p) want(p == 41, "unknown event property"); return o.pid or 0 end,
       getFlags = function() return o.flags or {} end,
@@ -407,6 +479,59 @@ function M.new(opts)
     for i = #sim.posted, 1, -1 do if sim.posted[i].name == name then return sim.posted[i] end end
   end
 
+  -- Idle time: seconds since the last key or mouse event (sim.key, or sim.touch() for the mouse).
+  function sim.touch() sim.lastInput = sim.clock end
+  local host = strict("hs.host", {
+    idleTime = function() return sim.clock - sim.lastInput end,
+  })
+  -- Cameras: sim.cameras[i].inUse says whether some app is using it.
+  local camera = strict("hs.camera", {
+    allCameras = function()
+      local out = {}
+      for _, cam in ipairs(sim.cameras) do
+        out[#out + 1] = strict("camera", { isInUse = function() return cam.inUse end })
+      end
+      return out
+    end,
+  })
+  -- Sleep, wake, lock: sim.caffeinate("screensDidLock") plays the event.
+  local CAFFEINATE = { systemDidWake = 0, systemWillSleep = 1, systemWillPowerOff = 2, screensDidSleep = 3,
+    screensDidWake = 4, sessionDidResignActive = 5, sessionDidBecomeActive = 6, screensaverDidStart = 7,
+    screensaverWillStop = 8, screensaverDidStop = 9, screensDidLock = 10, screensDidUnlock = 11 }
+  local watcherApi = {
+    new = function(fn)
+      want(isFn(fn), "caffeinate.watcher.new needs a function")
+      local w = { fn = fn, on = false }
+      sim.caffeinateWatchers[#sim.caffeinateWatchers + 1] = w
+      return strict("caffeinate watcher", {
+        start = function(self) w.on = true; return self end,
+        stop = function(self) w.on = false; return self end,
+      })
+    end,
+  }
+  for k, v in pairs(CAFFEINATE) do watcherApi[k] = v end
+  local caffeinate = strict("hs.caffeinate", { watcher = strict("hs.caffeinate.watcher", watcherApi) })
+  function sim.caffeinate(name)
+    want(CAFFEINATE[name] ~= nil, "no caffeinate event " .. tostring(name))
+    for _, w in ipairs(sim.caffeinateWatchers) do if w.on then w.fn(CAFFEINATE[name]) end end
+  end
+  -- Displays: sim.screens holds each one's full frame.
+  local screen = strict("hs.screen", {
+    allScreens = function()
+      local out = {}
+      for _, f in ipairs(sim.screens) do
+        out[#out + 1] = strict("screen", { fullFrame = function() return { x = f.x, y = f.y, w = f.w, h = f.h } end })
+      end
+      return out
+    end,
+  })
+  -- The canvases that are showing right now.
+  function sim.visible()
+    local out = {}
+    for _, c in ipairs(sim.canvases) do if c.shown and not c.deleted then out[#out + 1] = c end end
+    return out
+  end
+
   local application = strict("hs.application", {
     frontmostApplication = function()
       return strict("application", { bundleID = function() return sim.frontApp end })
@@ -418,7 +543,8 @@ function M.new(opts)
     settings = settings, image = image, styledtext = styledtext, canvas = canvas, menubar = menubar,
     eventtap = eventtap, keycodes = keycodes, hotkey = hotkey, sound = sound, fs = fs, alert = alert,
     dialog = dialog, task = task, pathwatcher = pathwatcher, application = application,
-    distributednotifications = distributednotifications,
+    distributednotifications = distributednotifications, host = host, camera = camera, caffeinate = caffeinate,
+    screen = screen,
     pasteboard = strict("hs.pasteboard", {}),  -- language-fix's own test models the clipboard
     urlevent = strict("hs.urlevent", {
       bind = function(name, fn)
