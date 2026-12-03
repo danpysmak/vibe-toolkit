@@ -190,6 +190,8 @@ function M.new(opts)
     end
   end
   local canvas = strict("hs.canvas", {
+    windowLevels = strict("hs.canvas.windowLevels", { normal = 0, floating = 3, modalPanel = 8, utility = 19,
+      dock = 20, mainMenu = 24, status = 25, popUpMenu = 101, overlay = 102, help = 200, dragging = 500, screenSaver = 1000 }),
     new = function(frame)
       want(isRect(frame), "canvas.new needs a frame with numeric x, y, w, h")
       local c = { frame = frame, elements = {}, deleted = false, shown = false }

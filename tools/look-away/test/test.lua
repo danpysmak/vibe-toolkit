@@ -73,7 +73,7 @@ local s = onScreen()
 check("a 2 s pause: the break starts", #s.backs == 1 and #s.horizons == 1, #sim.visible())
 check("…fading in over 2 s", s.backs[1].fadeIn == 2 and s.horizons[1].fadeIn == 2)
 check("…with the message", textOf(s.backs[1]) == "Look out the window")
-check("…above the menu bar and Dock, on every Space and over full-screen apps", s.backs[1].level == "overlay"
+check("…above the menu bar and Dock but below menus you open, on every Space and over full-screen apps", s.backs[1].level == 100
   and table.concat(s.backs[1].behavior, ",") == "canJoinAllSpaces,stationary,fullScreenAuxiliary")
 check("…covering the whole display", s.backs[1].frame.x == 0 and s.backs[1].frame.y == 0
   and s.backs[1].frame.w == 1512 and s.backs[1].frame.h == 982)

@@ -25,7 +25,7 @@ local M = {}
 local FADE_IN, FADE_OUT, FADE_SKIP, FADE_HINT = 2, 1, 0.4, 0.4  -- seconds
 local TYPING_PAUSE, MAX_WAIT = 2, 60  -- a due break waits for a 2 s pause in your typing, at most a minute
 local HORIZON, GAP = 220, 30          -- the horizon line's width, and its distance below the message (points)
-local LEVEL = "overlay"               -- above the menu bar and the Dock
+local LEVEL = hs.canvas.windowLevels.popUpMenu - 1  -- above the menu bar and Dock, below a menu you open
 local BEHAVIOR = { "canJoinAllSpaces", "stationary", "fullScreenAuxiliary" }  -- every Space, full-screen apps too
 local function dusk(alpha) return { red = 0.03, green = 0.035, blue = 0.05, alpha = alpha } end
 local function white(alpha) return { white = 1, alpha = alpha } end

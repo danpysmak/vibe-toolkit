@@ -10,7 +10,7 @@ set -u
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 PKG=$(mktemp -d)/vibe-toolkit; mkdir -p "${PKG}"
 v() { awk '/^## /{print $2; exit}' "${REPO}/$1"; }  # the version a CHANGELOG says
-TN=$(v tools/typing-nag/CHANGELOG.md); LF=$(v tools/language-fix/CHANGELOG.md); TMF=$(v tools/telegram-mic-fix/CHANGELOG.md); VT=$(v CHANGELOG.md)
+TN=$(v tools/typing-nag/CHANGELOG.md); LF=$(v tools/language-fix/CHANGELOG.md); TMF=$(v tools/telegram-mic-fix/CHANGELOG.md); LA=$(v tools/look-away/CHANGELOG.md); VT=$(v CHANGELOG.md)
 cp -R "${REPO}"/{vibe-toolkit,CHANGELOG.md,README.md,hub,tools,templates,test,lib} "${PKG}/"
 T=$(mktemp -d); STUB="${T}/stub"; mkdir -p "${STUB}" "${T}/brew/bin"; LOG="${T}/log"; DEF="${T}/defaults"; mkdir -p "${DEF}/.typed"
 export LOG DEF T REPO
@@ -109,6 +109,8 @@ ok "A says it updates 1.1 → ${TN}" '[[ "${out}" == *"Updating Typing Nag 1.1 �
 ok "A installs language fix" '[[ "${out}" == *"Installing Language Fix ${LF}"* ]]'
 ok "A both confirmed running by the hub" '[[ "${out}" == *"✓ Language Fix ${LF} is running"* && "${out}" == *"✓ Typing Nag ${TN} is running"* ]]'
 ok "A what's new covers 1.2 to ${TN}" '[[ "${out}" == *"What'"'"'s new in Typing Nag since 1.1"* && "${out}" == *"  ${TN}"* && "${out}" == *"  1.2"* && "${out}" != *"  1.1"$'"'"'\n'"'"'* ]]'
+ok "A installs look away, and the hub confirms it" '[[ "${out}" == *"Installing Look Away ${LA}"* && "${out}" == *"✓ Look Away ${LA} is running"* ]]'
+ok "A look away got its chime, icons and settings template" '[ -f "$(R)/tools/look-away/sounds/chime.mp3" ] && [ -f "$(R)/tools/look-away/icons/on.png" ] && grep -q "Look Away settings" "$(R)/config/look-away.lua"'
 ok "A telegram mic fix skipped off a Mac" '[[ "${out}" == *"Skipping Telegram Mic Fix: it can only be installed on a Mac"* ]]'
 ok "A old files moved to the Trash" '[ -f "${HOME}/.Trash/typing-nag.lua" ] && [ -d "${HOME}/.Trash/typing-nag-sounds" ] && [ -f "${HOME}/.Trash/typing-nag-uninstall.sh" ]'
 ok "A nothing old left in ~/.hammerspoon" '[ ! -e "$(H)/typing-nag.lua" ] && [ ! -e "$(H)/typing-nag-sounds" ] && [ ! -e "$(H)/typing-nag-config.lua" ]'

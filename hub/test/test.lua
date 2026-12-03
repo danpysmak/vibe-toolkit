@@ -1,6 +1,6 @@
 -- Simulator tests for hub.lua on the strict fake Hammerspoon (test/hs-stub.lua): the menu, on /
 -- paused / off for each tool, Pause All, pinning, a tool that fails to load, Accessibility,
--- settings files, and the real typing-nag and language-fix loaded the way they're installed.
+-- settings files, and the real typing-nag, language-fix and look-away loaded the way they're installed.
 -- Run from the repo: lua hub/test/test.lua
 local HUB_DIR = arg[0]:match("^(.*)/test/[^/]+$") or "."
 local REPO = HUB_DIR .. "/.."
@@ -369,7 +369,7 @@ end
 -- ---------- 7. the real tools, installed the way vibe-toolkit installs them ----------
 do
   newHome()
-  for _, id in ipairs({ "typing-nag", "language-fix" }) do
+  for _, id in ipairs({ "typing-nag", "language-fix", "look-away" }) do
     local src, dst = REPO .. "/tools/" .. id, ROOT .. "/tools/" .. id
     local files = read(src .. "/tool.conf"):match("\nfiles=([^\n]*)")
     sh("mkdir -p '" .. dst .. "'")
@@ -381,9 +381,11 @@ do
   boot()
   quiet = true
   local items = menu()
-  check("real tools: both load", store["vibeToolkit.typing-nag.loaded"] == "ok" and store["vibeToolkit.language-fix.loaded"] == "ok",
-    tostring(store["vibeToolkit.typing-nag.loaded"]) .. " / " .. tostring(store["vibeToolkit.language-fix.loaded"]))
-  check("real tools: listed by name", items[1].title == "Language Fix" and items[2].title == "Typing Nag")
+  check("real tools: all three load", store["vibeToolkit.typing-nag.loaded"] == "ok" and store["vibeToolkit.language-fix.loaded"] == "ok"
+    and store["vibeToolkit.look-away.loaded"] == "ok",
+    tostring(store["vibeToolkit.typing-nag.loaded"]) .. " / " .. tostring(store["vibeToolkit.language-fix.loaded"])
+    .. " / " .. tostring(store["vibeToolkit.look-away.loaded"]))
+  check("real tools: listed by name", items[1].title == "Language Fix" and items[2].title == "Look Away" and items[3].title == "Typing Nag")
   check("real tools: nothing has its own icon by default: only the bag", #sim.live() == 1)
   check("real tools: Typing Nag's own items", sim.find(items, "Typing Nag", "Sound", "club-bonk") and sim.find(items, "Typing Nag", "Voice Escalation")
     and sim.find(items, "Typing Nag", "Nag After", "60 Characters").checked and sim.find(items, "Typing Nag", "Show Count in Menu Bar").checked == false)
@@ -391,7 +393,20 @@ do
   check("real tools: Language Fix's own setting", sim.find(items, "Language Fix", "Switch Keyboard Language Too").checked == true)
   check("real tools: Language Fix has no menu bar icon item", sim.find(items, "Language Fix", "Menu Bar") == nil)
   check("real tools: Language Fix's shortcut is on", sim.hotkeys[1].on == true)
-  check("real tools: each row has its tool's icon", items[1].image ~= nil and items[2].image ~= nil)
+  check("real tools: each row has its tool's icon", items[1].image ~= nil and items[2].image ~= nil and items[3].image ~= nil)
+  check("real tools: Look Away's status and own items", sim.find(items, "Look Away", "Next break in 20 min") ~= nil
+    and sim.find(items, "Look Away", "Take a Break Now") ~= nil and sim.find(items, "Look Away", "Chime When Done").checked == true)
+  check("real tools: Look Away has no quick actions and can't pause", #under("Look Away") == 0 and not sim.find(items, "Look Away", "Pause"))
+  click("Look Away", "Take a Break Now")
+  check("real tools: Take a Break Now dims the screen", #sim.visible() == 2 and sim.hotkeys[2].key == "escape" and sim.hotkeys[2].on == true)
+  local played = #sim.played
+  sim.advance(23)
+  check("real tools: …and the break ends with the chime", #sim.visible() == 0 and sim.hotkeys[2].on == false
+    and #sim.played == played + 1 and sim.played[#sim.played]:find("look%-away/sounds/chime%.mp3$") ~= nil)
+  click("Look Away", "Turn Off")
+  check("real tools: Look Away off says Off, without its own status", sim.find(menu(), "Look Away", "Off") ~= nil
+    and sim.find(menu(), "Look Away", "Next break") == nil)
+  click("Look Away", "Turn On")
   sim.type(("x"):rep(60))
   check("real tools: Typing Nag nags", #sim.alerts == 1)
   click("Typing Nag", "Show Count in Menu Bar")

@@ -70,8 +70,10 @@ The mockups were HTML rendered in the sandbox with Inter standing in for the sys
 - Three canvases per display: the dusk with the message (static, drawn once), the horizon line
   (its own 220 × 2 canvas, the only thing redrawn: 30 times a second, so a full-screen canvas is
   never redrawn per frame) and the hint (its own canvas, so `show(0.4)` fades it in).
-- Level `overlay` (above the menu bar and Dock), behaviours `canJoinAllSpaces`, `stationary`,
-  `fullScreenAuxiliary` (every Space, over full-screen apps, unaffected by Mission Control).
+- Level `popUpMenu - 1` (100): above the menu bar and Dock, but a menu you open during a break
+  (the bag, an app's menu) shows on top of the dusk, readable. `overlay` (102) would dim it.
+  Behaviours `canJoinAllSpaces`, `stationary`, `fullScreenAuxiliary` (every Space, over
+  full-screen apps, unaffected by Mission Control).
 - **Clicks go through:** a canvas with no mouse callback ignores the mouse, so nothing here sets
   one. Keep it that way.
 - Rectangles set `action = "fill"`: the default is stroke-and-fill, which would outline the
