@@ -29,20 +29,24 @@ Vibe Toolkit menu bar icon → Look Away:
 | *Next break in 12 min* | when the next break comes, or why it's waiting |
 | Turn Off | no breaks until you choose Turn On |
 | Take a Break Now | a break right away: to try it, or when your eyes feel tired |
+| Break Every ▸ | time between breaks: 15, 20, 30, 45 or 60 minutes, counted from your last break |
+| Break Length ▸ | how long a break lasts: 10, 15, 20, 30 or 60 seconds, from the next break on |
 | Chime When Done | the chime at the end of a break (on by default); checking it plays it |
 | How It Works ▸ | the six lines above, with your own settings' numbers |
 | Uninstall Look Away… | removes it and its settings, and checks that they're gone |
 
 ## Settings
 
-The chime is in its menu. Everything else is in
-`~/.hammerspoon/vibe-toolkit/config/look-away.lua` (or ask Claude to change it). Saving the file
+Break Every, Break Length and the chime are in its menu. Everything else is in
+`~/.hammerspoon/vibe-toolkit/config/look-away.lua` (or ask Claude to change it), and so is any
+number the menu doesn't offer (it then shows in the menu, checked). For `every` and `seconds`, the
+latest change wins: a choice in the menu, or a new number in the file after it. Saving the file
 applies it right away, and updates never touch it:
 
 ```lua
 return {
-  every   = 20,                     -- minutes of screen time between breaks
-  seconds = 20,                     -- how long a break lasts
+  every   = 20,                     -- minutes of screen time between breaks (also menu → Break Every)
+  seconds = 20,                     -- how long a break lasts (also menu → Break Length)
   message = "Look out the window",  -- e.g. "Look into the distance"
   away    = 5,                      -- minutes without touching anything that count as stepping away
   waitForCamera = true,             -- false: breaks come during video calls too

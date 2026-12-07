@@ -21,7 +21,7 @@ line: it moves them in, keeping your settings.
 | [**Typing Nag**](tools/typing-nag/) | I hand-type long sentences instead of dictating | Plays a sound (a club bonk by default) once you hand-type 60+ characters in one go. Short text never triggers it. | 1.7 |
 | [**Language Fix**](tools/language-fix/) | Text typed with the keyboard set to the wrong language (`ghbdtn` instead of `привет`) | Select the text and press **⌘'**. It's retyped in the other language (English ⇄ Russian), and the keyboard switches to it too. | 1.2 |
 | [**Telegram Mic Fix**](tools/telegram-mic-fix/) | Telegram voice messages recorded with the JOUNIVO USB mic sound like Donald Duck | While Telegram is the active app, it routes the mic through a virtual 48 kHz mic. Nothing changes in any other app. | 1.5 |
-| [**Look Away**](tools/look-away/) | Staring at the screen for hours (the 20-20-20 rule: every 20 minutes, look 20 feet away for 20 seconds) | Every 20 minutes the screen fades to dusk for 20 seconds with one line, "Look out the window", and a soft chime says when it's over. It waits until you pause typing, skips video calls, and stepping away counts as a break. | 1.0 |
+| [**Look Away**](tools/look-away/) | Staring at the screen for hours (the 20-20-20 rule: every 20 minutes, look 20 feet away for 20 seconds) | Every 20 minutes the screen fades to dusk for 20 seconds with one line, "Look out the window", and a soft chime says when it's over. It waits until you pause typing, skips video calls, and stepping away counts as a break. You choose how often and how long in its menu. | 1.1 |
 
 | Tool | Runs as | Needs |
 |---|---|---|
@@ -83,10 +83,12 @@ rest: what it's doing, Turn Off, **that tool's own settings**, and Uninstall:
    Next break in 12 min
    Turn Off
    Take a Break Now
+   Break Every ▸ (15/20/30/45/60 min)
+   Break Length ▸ (10/15/20/30/60 s)
    Chime When Done ✓
    How It Works ▸
    Uninstall Look Away…
-   Version 1.0
+   Version 1.1
 ```
 
 - **Only the bag, unless you ask.** Typing Nag can also show its own icon with today's count
@@ -132,7 +134,7 @@ checks.
 | Hammerspoon | `/Applications/Hammerspoon.app` + a `.vibe-toolkit-installed-hammerspoon` marker, but only if Vibe Toolkit installed it | Accessibility permission; Hammerspoon's menu bar icon hidden (only if Vibe Toolkit installed it) |
 | Typing Nag | `tools/typing-nag/` and `config/typing-nag.lua` in the folder above | `typingNag.*` keys in Hammerspoon's settings |
 | Language Fix | `tools/language-fix/` and `config/language-fix.lua` | `languageFix.*` keys (none so far) |
-| Look Away | `tools/look-away/` and `config/look-away.lua` | `lookAway.*` keys (the chime on/off) |
+| Look Away | `tools/look-away/` and `config/look-away.lua` | `lookAway.*` keys (Break Every, Break Length, the chime on/off) |
 | Telegram Mic Fix | `~/Applications/Telegram Mic Fix.app`, `~/Library/LaunchAgents/local.telegram-mic-fix.plist`, `/Library/Audio/Plug-Ins/HAL/TelegramMicFix.driver`, `~/Library/Preferences/local.telegram-mic-fix.plist`, `~/Library/Logs/Telegram Mic Fix.log`; `tools/telegram-mic-fix/` (its record and icon) in the folder above | Microphone permission |
 
 ## Rules every tool follows

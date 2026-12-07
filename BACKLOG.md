@@ -5,10 +5,10 @@ fix and get an OK before building it.
 
 ## Next
 
-- [ ] **See Look Away 1.0 on a real Mac.** It loads cleanly on one, but no break has been watched
+- [ ] **See Look Away on a real Mac.** 1.0 loads cleanly on one, but no break has been watched
   yet: how the dusk and fades look, over a full-screen app, on a second display, clicks passing
   through, Esc, and that a video call holds a break (`hs.camera`). Take a Break Now is the quick
-  way to check.
+  way to check. 1.1 adds Break Every ▸ and Break Length ▸ (try a 10-second break).
 
 ## Open bugs
 

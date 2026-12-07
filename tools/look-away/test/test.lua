@@ -1,7 +1,7 @@
 -- Simulator tests for look-away.lua on the strict fake Hammerspoon (test/hs-stub.lua): when a
 -- break comes (20 minutes of screen time, a pause in typing, not during a video call, not after
 -- stepping away), what it draws, the horizon line, Esc, the hint, the chime, sleep and lock,
--- several displays, the menu, How It Works and the settings file.
+-- several displays, the menu, Break Every and Break Length, How It Works and the settings file.
 -- Run from the repo: lua tools/look-away/test/test.lua
 local DIR = arg[0]:match("^(.*)/test/[^/]+$") or "."
 local stub = dofile(DIR .. "/../../test/hs-stub.lua")
@@ -242,7 +242,7 @@ fresh()
 check("How It Works: the six rules", how() == "Every 20 minutes, the screen fades for 20 seconds | Look out the window until the chime"
   .. " | Esc skips a break | - | Waits for a pause in your typing | Waits while your camera is on"
   .. " | 5 minutes without touching the Mac counts as a break", how())
-check("How It Works: it's the last of its items", M.menu()[3].title == "How It Works")
+check("How It Works: it's the last of its items", M.menu()[#M.menu()].title == "How It Works")
 item("Chime When Done").fn()
 check("How It Works: chime off", how():find("Look out the window until the screen comes back", 1, true) ~= nil, how())
 fresh({ every = 1, seconds = 1, away = 1, waitForCamera = false, message = "Rest your eyes." })
@@ -250,6 +250,129 @@ check("How It Works: follows the settings file", how() == "Every minute, the scr
   .. " | Esc skips a break | - | Waits for a pause in your typing | 1 minute without touching the Mac counts as a break", how())
 fresh({ every = 30, seconds = 30 })
 check("How It Works: other numbers", how():find("Every 30 minutes, the screen fades for 30 seconds", 1, true) == 1, how())
+
+-- ---------- 14. Break Every and Break Length ----------
+-- A submenu's choices, the checked one marked: "15 Minutes, [20 Minutes], 30 Minutes".
+local function choices(title)
+  local out = {}
+  for _, it in ipairs(item(title).menu) do out[#out + 1] = it.checked and ("[" .. it.title .. "]") or it.title end
+  return table.concat(out, ", ")
+end
+local function pick(title, choice)
+  for _, it in ipairs(item(title).menu) do if it.title == choice then return it.fn() end end
+  error("no " .. choice .. " in " .. title)
+end
+fresh()
+check("Break Every: the choices, 20 checked", choices("Break Every") == "15 Minutes, [20 Minutes], 30 Minutes, 45 Minutes, 60 Minutes",
+  choices("Break Every"))
+check("Break Length: the choices, 20 checked", choices("Break Length") == "10 Seconds, 15 Seconds, [20 Seconds], 30 Seconds, 60 Seconds",
+  choices("Break Length"))
+check("they sit between Take a Break Now and Chime When Done", M.menu()[1].title == "Take a Break Now"
+  and M.menu()[2].title == "Break Every" and M.menu()[3].title == "Break Length" and M.menu()[4].title == "Chime When Done")
+
+-- Break Length
+fresh()
+pick("Break Length", "10 Seconds")
+check("Break Length 10: saved, with what the file said then", sim.settings["lookAway.seconds"] == 10
+  and sim.settings["lookAway.secondsFile"] == "nil", sim.settings["lookAway.seconds"])
+check("…checked", choices("Break Length") == "[10 Seconds], 15 Seconds, 20 Seconds, 30 Seconds, 60 Seconds", choices("Break Length"))
+check("…How It Works says so", how():find("the screen fades for 10 seconds", 1, true) ~= nil, how())
+check("…the next break is still 20 min away", status() == "Next break in 20 min", status())
+M.menu()[1].fn(); sim.advance(2 + 5)
+check("…a break's line is half gone 5 s in", math.abs(lineWidth() - 110) < 3, lineWidth())
+sim.advance(5.1)
+check("…and it ends after 10 s, with the chime", #sim.visible() == 0 and chimes() == 1, #sim.visible())
+fresh()
+M.menu()[1].fn(); sim.advance(2 + 5)
+pick("Break Length", "60 Seconds")
+sim.advance(1)
+check("a break that's showing keeps its length: the line doesn't jump", math.abs(lineWidth() - 154) < 3, lineWidth())
+sim.advance(14.1)
+check("…it ends after its 20 s", #sim.visible() == 0 and chimes() == 1)
+M.menu()[1].fn(); sim.advance(2 + 25)
+check("…and the next one lasts 60 s", #onScreen().backs == 1)
+sim.advance(35.1)
+check("…to the end", #sim.visible() == 0 and chimes() == 2)
+
+-- Break Every
+fresh()
+work(10 * 60)
+pick("Break Every", "30 Minutes")
+check("Break Every 30: saved", sim.settings["lookAway.every"] == 30, sim.settings["lookAway.every"])
+check("…checked", choices("Break Every") == "15 Minutes, 20 Minutes, [30 Minutes], 45 Minutes, 60 Minutes", choices("Break Every"))
+check("…counts from the last break: 10 min in, 20 to go", status() == "Next break in 20 min", status())
+check("…How It Works says so", how():find("Every 30 minutes, the screen fades", 1, true) == 1, how())
+work(15 * 60); sim.advance(3)
+check("…no break at 20 min", #sim.visible() == 0)
+work(5 * 60); sim.advance(3)
+check("…one at 30", #onScreen().backs == 1)
+sim.advance(23)
+check("…and the next is 30 min after it", status() == "Next break in 30 min", status())
+fresh()
+work(18 * 60)
+pick("Break Every", "15 Minutes")
+sim.advance(3)
+check("Break Every 15 when it's been 18: a break at your next pause", #onScreen().backs == 1)
+fresh()
+work(20 * 60 - 5)
+for _ = 1, 60 do sim.type("x", { gap = 0.5 }) end  -- typing through the moment it's due
+check("a due break waiting for a pause…", status() == "Next break when you pause typing", status())
+pick("Break Every", "30 Minutes")
+check("…moves to 30 min after the last break", status() == "Next break in 10 min", status())
+work(10 * 60 - 35)
+for _ = 1, 80 do sim.type("x", { gap = 0.5 }) end  -- typing through the new moment, for 40 s
+check("…and waits for a pause from then, not from the first time it was due", #sim.visible() == 0
+  and status() == "Next break when you pause typing", status())
+sim.advance(3)
+check("…until you pause", #onScreen().backs == 1)
+fresh(nil, { start = false })
+pick("Break Every", "45 Minutes")
+M.start()
+check("chosen while off: Turn On starts 45 min", status() == "Next break in 45 min", status())
+fresh()
+M.menu()[1].fn()
+pick("Break Every", "15 Minutes")
+check("chosen during a break: the break goes on", #onScreen().backs == 1)
+sim.advance(23)
+check("…and the next one is 15 min after it", status() == "Next break in 15 min", status())
+
+-- saved choices, and the settings file: the latest change wins
+local function reload(config) local saved = sim.settings; fresh(config, { settings = saved }) end
+fresh()
+pick("Break Every", "45 Minutes"); pick("Break Length", "30 Seconds")
+reload()
+check("the choices survive a reload", status() == "Next break in 45 min"
+  and choices("Break Length") == "10 Seconds, 15 Seconds, 20 Seconds, [30 Seconds], 60 Seconds", choices("Break Length"))
+fresh({ every = 10, seconds = 5 })
+pick("Break Every", "30 Minutes")
+reload({ every = 10, seconds = 5, message = "Look into the distance" })
+check("a menu choice wins over what the file already said", status() == "Next break in 30 min", status())
+check("…the file still counts for what the menu didn't set", how():find("fades for 5 seconds", 1, true) ~= nil, how())
+check("…its number shows in the list, checked", choices("Break Length") == "[5 Seconds], 10 Seconds, 15 Seconds, 20 Seconds, 30 Seconds, 60 Seconds",
+  choices("Break Length"))
+reload({ every = 25, seconds = 5 })
+check("editing the file after the menu: the file wins", status() == "Next break in 25 min", status())
+check("…and the menu choice is forgotten", sim.settings["lookAway.every"] == nil and sim.settings["lookAway.everyFile"] == nil)
+reload({ every = 25, seconds = 5 })
+check("…for good", status() == "Next break in 25 min", status())
+fresh()
+pick("Break Length", "60 Seconds")
+reload({ seconds = 15 })
+check("uncommenting the line in the file counts as editing it", choices("Break Length"):find("[15 Seconds]", 1, true) ~= nil, choices("Break Length"))
+fresh({ seconds = 15 })
+pick("Break Length", "60 Seconds")
+reload({})
+check("a file the hub couldn't read (it arrives empty) doesn't erase a menu choice",
+  choices("Break Length"):find("[60 Seconds]", 1, true) ~= nil and sim.settings["lookAway.seconds"] == 60, choices("Break Length"))
+reload({ seconds = 15 })
+check("…and once it's fixed, the choice still holds", choices("Break Length"):find("[60 Seconds]", 1, true) ~= nil, choices("Break Length"))
+fresh({ every = 25, seconds = 1 })
+check("a number between the choices sits in order", choices("Break Every") == "15 Minutes, 20 Minutes, [25 Minutes], 30 Minutes, 45 Minutes, 60 Minutes",
+  choices("Break Every"))
+check("…one second, singular", choices("Break Length"):find("[1 Second]", 1, true) == 1, choices("Break Length"))
+fresh(nil, { settings = { ["lookAway.every"] = -5, ["lookAway.everyFile"] = "nil", ["lookAway.seconds"] = "long", ["lookAway.secondsFile"] = "nil" } })
+check("nonsense saved in Hammerspoon's settings: the defaults", status() == "Next break in 20 min"
+  and choices("Break Length"):find("[20 Seconds]", 1, true) ~= nil, choices("Break Length"))
 
 print(("look-away: %d passed, %d failed"):format(pass, fail))
 os.exit(fail == 0 and 0 or 1)
