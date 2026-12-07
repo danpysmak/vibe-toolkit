@@ -26,8 +26,8 @@ The idea: **the screen gets quiet instead of asking for attention**, so your eye
 - **"Esc to skip":** 13 pt, white .34, 72 pt above the bottom edge. Hidden until you touch the
   keyboard or mouse during a break (progressive disclosure: it shows exactly when you'd want to
   skip). Input in the break's first second doesn't count (the click on Take a Break Now).
-- **Timing:** fade in 2 s, the break 20 s, fade out 1 s with the chime; Esc fades out in 0.4 s
-  without the chime.
+- **Timing:** fade in 2 s, the break 20 s (Break Length, 1.1), fade out 1 s with the chime; Esc
+  fades out in 0.4 s without the chime.
 - **The start is visual, the end is a sound:** you're looking at the screen when a break starts,
   and out the window when it ends. The chime (`make_sound.py`) is two soft mallet notes rising a
   fifth, C5 then G5, about -6 dBFS, played at volume 0.6: a cue, not an alert.
@@ -55,9 +55,34 @@ The mockups were HTML rendered in the sandbox with Inter standing in for the sys
 - **A countdown ring:** tried first in the mockup; a thin partial ring reads as a loading spinner.
   Counting-down numbers feel like pressure.
 
+## Break Every and Break Length (1.1, owner's request 2026-12-07)
+
+The owner asked for "their own duration": both the time between breaks and the break's length,
+in the menu. They picked the lengths (10, 15, 20, 30, 60 s); the intervals (15, 20, 30, 45,
+60 min) were proposed and taken as part of "both".
+
+- Submenus like Typing Nag's Nag After: the choice in use is checked, and a number from the
+  settings file that isn't in the list is added to it in order.
+- **A fixed list, not a box to type in:** an `hs.dialog` prompt blocks Hammerspoon while it's
+  open (Typing Nag stops counting). Any other number goes in the settings file.
+- **Saved** as `lookAway.every` / `lookAway.seconds`, each with `…File`: what the settings file
+  said when you picked (`tostring`, so `"nil"` when the line is commented out).
+- **The latest change wins.** Typing Nag's Nag After simply wins over the file, so a later edit
+  of the file (or Claude changing it) is silently ignored. Here, once the file has a *different
+  number* than when you picked, the file wins and the menu choice is cleared. A line that's
+  missing doesn't count: the hub hands a tool `{}` when its file doesn't parse (TextEdit's
+  half-saved files), and that mustn't erase a choice.
+- **Break Length** applies from the next break: a break on screen keeps its length (stored in
+  the break, `brk.seconds`), so its horizon line doesn't jump.
+- **Break Every** counts from the last break (`since`): 10 minutes in, 20 → 30 leaves 20 to go.
+  If the new interval has already passed (18 minutes in, 20 → 15), the break comes at your next
+  pause in typing. A due break's wait (`dueSince`) starts over, so the one-minute cap counts from
+  the new moment. Rejected: restarting the 20 minutes on every change (switching to a shorter
+  interval would postpone the break instead).
+
 ## When a break comes
 
-- A 1 s tick. `due` is 20 minutes after the last break, the start, or coming back.
+- A 1 s tick. `due` is Break Every (20 minutes) after the last break, the start, or coming back.
 - **Away:** `hs.host.idleTime()` ≥ 5 min restarts the cycle on every tick while you're away, so the
   20 minutes start when you're back. A `hs.caffeinate.watcher` does the same on lock, display
   sleep, system sleep, screensaver and fast user switching, and on the matching wake/unlock (the
@@ -96,14 +121,15 @@ The mockups were HTML rendered in the sandbox with Inter standing in for the sys
 
 ## Testing status
 
-- `lua tools/look-away/test/test.lua` (129 checks, on the strict stub, which now models
+- `lua tools/look-away/test/test.lua` (212 checks, on the strict stub, which now models
   `hs.host`, `hs.camera`, `hs.caffeinate.watcher`, `hs.screen` and canvas show/hide/fades/levels
   with every element attribute checked): the 20 minutes, waiting for a pause and its cap, the
   camera, away and back, lock/sleep/wake, what's drawn and where, the horizon line, the hint, Esc,
-  the chime, two displays, Turn Off, the settings file, How It Works.
-- **Not yet seen on a real Mac** (as of 1.0): how the dusk and the fades look, the canvas over
-  full-screen apps and on a second display, clicks passing through, Esc, and `hs.camera` during a
-  real call. Take a Break Now is the quick way to check.
+  the chime, two displays, Turn Off, the settings file, How It Works, Break Every and Break
+  Length (when each applies, saved choices, the menu against the settings file).
+- **Not yet seen on a real Mac** (as of 1.1): how the dusk and the fades look, the canvas over
+  full-screen apps and on a second display, clicks passing through, Esc, `hs.camera` during a
+  real call, and 1.1's two submenus. Take a Break Now is the quick way to check.
 
 ## Ideas not built
 

@@ -5,20 +5,37 @@
 -- ~/.hammerspoon/vibe-toolkit/config/look-away.lua, which updates never touch.
 local ctx = ...
 local cfg = {
-  every   = 20,                     -- minutes of screen time between breaks
-  seconds = 20,                     -- how long a break lasts
+  every   = 20,                     -- minutes of screen time between breaks (also menu → Break Every)
+  seconds = 20,                     -- how long a break lasts (also menu → Break Length)
   message = "Look out the window",  -- the one line on the screen
   away    = 5,                      -- minutes without touching the keyboard or mouse that count as stepping away
   waitForCamera = true,             -- hold a break while the camera is on (video calls)
   volume  = 0.6,                    -- the chime, relative to the Mac's volume
 }
-for k, v in pairs(ctx.config or {}) do cfg[k] = v end
+local file = ctx.config or {}
+for k, v in pairs(file) do cfg[k] = v end
+local KEY = "lookAway."  -- hs.settings prefix: the chime on/off, Break Every, Break Length
+-- Break Every and Break Length: the latest change wins, the menu's or the settings file's. A menu
+-- choice remembers what the file said then (<key>File); once the file has another number there,
+-- the file wins and the menu choice is forgotten, so "ask Claude to change it" keeps working. A
+-- line that isn't there doesn't count: a file the hub couldn't read arrives empty.
+for _, k in ipairs({ "every", "seconds" }) do
+  local v = hs.settings.get(KEY .. k)
+  if v ~= nil and file[k] ~= nil and hs.settings.get(KEY .. k .. "File") ~= tostring(file[k]) then
+    hs.settings.clear(KEY .. k); hs.settings.clear(KEY .. k .. "File")
+  elseif type(v) == "number" and v > 0 then
+    cfg[k] = v
+  end
+end
+local function remember(k, n)  -- a choice from the menu
+  cfg[k] = n
+  hs.settings.set(KEY .. k, n); hs.settings.set(KEY .. k .. "File", tostring(file[k]))
+end
 local function positive(v, default) v = tonumber(v); return (v and v > 0) and v or default end
 cfg.every, cfg.seconds = positive(cfg.every, 20), positive(cfg.seconds, 20)
 cfg.away, cfg.volume = positive(cfg.away, 5), positive(cfg.volume, 0.6)
 if type(cfg.message) ~= "string" then cfg.message = "Look out the window" end
 
-local KEY = "lookAway."  -- hs.settings prefix: the chime on/off
 local M = {}
 
 -- ---------- the look (NOTES.md, "The design") ----------
@@ -40,7 +57,7 @@ if chime then chime:volume(cfg.volume) end
 local function playChime() if chime then chime:stop(); chime:play() end end
 
 -- ---------- the break on screen ----------
-local brk  -- the break showing now: { parts = { {back, horizon, hint}, … }, shownAt, start, hinted }
+local brk  -- the break showing now: { parts = { {back, horizon, hint}, … }, shownAt, start, seconds, hinted }
 
 -- One display's dusk: the dimmed screen with the message (one canvas, drawn once), the horizon
 -- line (its own small canvas, the only thing redrawn as it shortens) and "Esc to skip" (shown
@@ -79,9 +96,11 @@ local function buildDusk(f, into)
 end
 
 local due, dueSince, waiting  -- when the next break is due; since when a due one waits; why ("camera", "typing")
+local since  -- when the screen time before the next break started counting (the last break, or coming back)
 local running = false
 local function restartCycle()
-  due, dueSince, waiting = now() + cfg.every * 60, nil, nil
+  since = now()
+  due, dueSince, waiting = since + cfg.every * 60, nil, nil
 end
 
 -- Ends the break: fades the dusk out, and chimes if you took the whole break.
@@ -103,7 +122,7 @@ local function frame()
   local b = brk
   if not b then return end
   local t = now()
-  local left = 1 - math.min(1, math.max(0, (t - b.start) / cfg.seconds))
+  local left = 1 - math.min(1, math.max(0, (t - b.start) / b.seconds))
   local w = HORIZON * left
   for _, p in ipairs(b.parts) do
     p.horizon:elementAttribute(2, "frame", { x = (HORIZON - w) / 2, y = 0, w = w, h = 2 })
@@ -118,7 +137,7 @@ end
 
 local function startBreak()
   if brk then return end
-  local b = { parts = {}, canvases = {}, shownAt = now() }
+  local b = { parts = {}, canvases = {}, shownAt = now(), seconds = cfg.seconds }  -- a new Break Length starts with the next break
   b.start = b.shownAt + FADE_IN  -- the line starts shortening once the screen has faded
   for _, scr in ipairs(hs.screen.allScreens() or {}) do
     local ok, parts = pcall(buildDusk, scr:fullFrame(), b.canvases)
@@ -214,9 +233,35 @@ local function howItWorks()
   return items
 end
 
+-- Break Every and Break Length: a few choices, the one in use checked. A number from the settings
+-- file that isn't in the list is added to it. A fixed list rather than a box to type in: a dialog
+-- would stop Hammerspoon (and Typing Nag's counting) while it's open. Any other number goes in the file.
+local EVERY, LENGTHS = { 15, 20, 30, 45, 60 }, { 10, 15, 20, 30, 60 }  -- minutes, seconds
+local function choices(list, current, unit, pick)
+  local all, found = { table.unpack(list) }, false
+  for _, n in ipairs(all) do found = found or n == current end
+  if not found then all[#all + 1] = current; table.sort(all) end
+  local items = {}
+  for _, n in ipairs(all) do
+    items[#items + 1] = { title = count(n, unit), checked = n == current, fn = function() pick(n) end }
+  end
+  return items
+end
+
+-- A new Break Every counts from the last break: 18 minutes after it, 30 leaves 12 to go, and 15
+-- means a break at your next pause in typing.
+local function setEvery(n)
+  remember("every", n)
+  if running and not brk then due, dueSince, waiting = since + n * 60, nil, nil end
+end
+
+local function setLength(n) remember("seconds", n) end
+
 function M.menu()
   return {
     { title = "Take a Break Now", fn = function() startBreak() end },
+    { title = "Break Every", menu = choices(EVERY, cfg.every, "Minute", setEvery) },
+    { title = "Break Length", menu = choices(LENGTHS, cfg.seconds, "Second", setLength) },
     { title = "Chime When Done", checked = chimeOn, fn = function()
         chimeOn = not chimeOn
         hs.settings.set(KEY .. "chime", chimeOn)
