@@ -9,6 +9,9 @@ fix and get an OK before building it.
   yet: how the dusk and fades look, over a full-screen app, on a second display, clicks passing
   through, Esc, and that a video call holds a break (`hs.camera`). Take a Break Now is the quick
   way to check. 1.1 adds Break Every ▸ and Break Length ▸ (try a 10-second break).
+- [ ] **Watch Typing Nag 1.8's "lost to typing" for a few real days.** It's tested only on the
+  stub. Do the numbers feel believable, is 900 characters a minute by voice (`speakRate`) about
+  right for Wispr Flow, and does the week line read clearly under today's?
 
 ## Open bugs
 

@@ -1,4 +1,5 @@
--- Typing Nag: a sound and an on-screen nudge when you hand-type a long burst of text.
+-- Typing Nag: a sound and an on-screen nudge when you hand-type a long burst of text, and in
+-- its menu, the time typing cost you today and this week compared with saying it.
 -- A Vibe Toolkit tool: the hub loads it, turns it on and off, and shows its menu and icon.
 -- Don't edit the installed copy: updates replace it. Your settings go in
 -- ~/.hammerspoon/vibe-toolkit/config/typing-nag.lua (its menu has the common ones), which updates never touch.
@@ -26,10 +27,11 @@ local cfg = {
     -- "com.apple.Terminal", "com.googlecode.iterm2", "com.microsoft.VSCode",
   },
   ignoreSynthetic = true, -- skip keystrokes sent by apps (text expanders, dictation tools)
+  speakRate   = 900,    -- characters a minute by voice (~150 words), for "lost to typing" in the menu
 }
 for k, v in pairs(ctx.config or {}) do cfg[k] = v end
 
-local KEY = "typingNag."  -- hs.settings prefix: sound choice, voice toggle, threshold, today's count
+local KEY = "typingNag."  -- hs.settings prefix: sound choice, voice toggle, threshold, today's count and typing
 -- What you pick in the menu wins over the settings file.
 if type(hs.settings.get(KEY .. "threshold")) == "number" then cfg.threshold = hs.settings.get(KEY .. "threshold") end
 local SOUNDS_DIR = ctx.dir .. "/sounds/"
@@ -87,17 +89,71 @@ local function sayLine()
   M.sayTask:start()
 end
 
--- ---------- today's count ----------
+-- ---------- today's count, and the time typing took ----------
 local function today() return os.date("%Y-%m-%d") end  -- this Mac's local date
-M.nagsToday = hs.settings.get(KEY .. "day") == today() and (hs.settings.get(KEY .. "nags") or 0) or 0
+local day = hs.settings.get(KEY .. "day")               -- the day the saved numbers are for
+M.nagsToday = day == today() and (hs.settings.get(KEY .. "nags") or 0) or 0
 
--- Starts a new count when the date changes. Runs from the 5 s tick, so the menu bar shows no
--- number right after midnight instead of keeping yesterday's until the next nag.
+-- Characters typed and seconds spent typing them, for `day` and for the earlier days of its week.
+-- Only the totals: never which keys. Saved by the 5 s tick, not on every key (a slow key watcher
+-- gets disabled by macOS).
+local TYPED = { "chars", "secs", "weekChars", "weekSecs" }
+local typed, typedDirty, lastTyped = {}, false, nil
+for _, k in ipairs(TYPED) do
+  local v = hs.settings.get(KEY .. k)
+  typed[k] = type(v) == "number" and v or 0
+end
+local function saveTyped()
+  for _, k in ipairs(TYPED) do hs.settings.set(KEY .. k, typed[k]) end
+  typedDirty = false
+end
+
+-- The Monday of a "YYYY-MM-DD" date's week, as "YYYY-MM-DD" (nil if it isn't a date).
+local function weekOf(date)
+  local y, m, d = tostring(date):match("^(%d+)-(%d+)-(%d+)$")
+  if not y then return nil end
+  local noon = os.time({ year = tonumber(y), month = tonumber(m), day = tonumber(d), hour = 12 })
+  local back = (os.date("*t", noon).wday + 5) % 7  -- days since Monday (wday 1 = Sunday)
+  return os.date("%Y-%m-%d", noon - back * 86400)
+end
+
+-- Starts a new day when the date changes: the count goes back to 0, and the day's typing joins
+-- the week's (or the week starts over on a Monday). Runs from the 5 s tick, so the menu bar shows
+-- no number right after midnight instead of keeping yesterday's until the next nag.
 local function rollDay()
-  if hs.settings.get(KEY .. "day") == today() then return end
-  hs.settings.set(KEY .. "day", today()); hs.settings.set(KEY .. "nags", 0)
+  local now = today()
+  if day == now then return end
+  if day and weekOf(day) == weekOf(now) then
+    typed.weekChars = typed.weekChars + typed.chars; typed.weekSecs = typed.weekSecs + typed.secs
+  else
+    typed.weekChars, typed.weekSecs = 0, 0
+  end
+  typed.chars, typed.secs = 0, 0
+  day = now
+  hs.settings.set(KEY .. "day", now); hs.settings.set(KEY .. "nags", 0)
+  saveTyped()
   M.nagsToday = 0
   ctx.refresh()
+end
+
+-- Every key typed adds the time since the one before, unless typing had stopped in between (a
+-- pause longer than pauseReset, the same rule that ends a burst).
+local function addTyping(now, chars)
+  rollDay()
+  if lastTyped and now - lastTyped <= cfg.pauseReset then typed.secs = typed.secs + (now - lastTyped) end
+  lastTyped = now
+  typed.chars = typed.chars + chars
+  typedDirty = true
+end
+
+-- Seconds lost: the time typing took, minus the time saying the same characters would take.
+local function lost(chars, secs) return math.max(0, secs - chars / cfg.speakRate * 60) end
+local function minutes(secs) return math.floor(secs / 60 + 0.5) end
+local function duration(secs)  -- "25 min", "1 h", "1 h 15 min"
+  local m = minutes(secs)
+  if m < 60 then return m .. " min" end
+  local h, r = math.floor(m / 60), m % 60
+  return h .. " h" .. (r > 0 and (" " .. r .. " min") or "")
 end
 
 local function reset() count = 0; nextNag = cfg.threshold; burstNags = 0 end
@@ -145,10 +201,16 @@ M.tap = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, function(e)
   local flags = e:getFlags()
   local code = e:getKeyCode()
   if flags.cmd or flags.ctrl or RESET_KEYS[code] then reset(); return false end
-  if SKIP_KEYS[code] or not isPrintable(e:getCharacters(true)) then return false end
+  local deleting = SKIP_KEYS[code]
+  if not deleting and not isPrintable(e:getCharacters(true)) then return false end
 
   local app = hs.application.frontmostApplication()
-  if app and ignore[app:bundleID() or ""] then return false end
+  if app and ignore[app:bundleID() or ""] then lastTyped = nil; return false end
+
+  -- Typing time counts every key, Backspace too (fixing typos is part of typing); the burst
+  -- and the characters count only printable ones.
+  addTyping(now, deleting and 0 or 1)
+  if deleting then return false end
 
   count = count + 1
   if count >= nextNag then
@@ -167,6 +229,7 @@ function M.start()
   M.tick = hs.timer.doEvery(5, function()
     if not M.tap:isEnabled() then M.tap:start() end
     rollDay()
+    if typedDirty then saveTyped() end
   end)
 end
 
@@ -174,12 +237,24 @@ function M.stop()
   M.tap:stop()
   if M.tick then M.tick:stop(); M.tick = nil end
   if M.voiceTimer then M.voiceTimer:stop(); M.voiceTimer = nil end
+  if typedDirty then saveTyped() end
+  lastTyped = nil
   reset()
 end
 
+-- Grey lines atop its menu: today's count, then the time lost to typing today and this week
+-- (since Monday), each once it's a minute or more. The week's line is left out while it would
+-- say the same as today's.
 function M.status()
   rollDay()
-  return { M.nagsToday == 1 and "1 nag today" or (M.nagsToday .. " nags today") }
+  local out = { M.nagsToday == 1 and "1 nag today" or (M.nagsToday .. " nags today") }
+  local todayLost = lost(typed.chars, typed.secs)
+  local weekLost = todayLost + lost(typed.weekChars, typed.weekSecs)
+  if todayLost >= 60 then out[#out + 1] = "~" .. duration(todayLost) .. " lost to typing" end
+  if weekLost >= 60 and (todayLost < 60 or minutes(weekLost) > minutes(todayLost)) then
+    out[#out + 1] = "~" .. duration(weekLost) .. (todayLost >= 60 and " this week" or " lost to typing this week")
+  end
+  return out
 end
 
 -- Today's count, drawn next to the icon when it's in the menu bar.

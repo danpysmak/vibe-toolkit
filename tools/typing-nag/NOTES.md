@@ -19,7 +19,9 @@ never for short things like a few words, search queries or shortcuts.
   `ignoreSynthetic = false` is the escape hatch.
 - It nags at 60 characters, then every 40 more. Within one burst the messages escalate, and from
   the 2nd nag a voice speaks through `/usr/bin/say` (Zarvox).
-- State (sound choice, voice on/off, today's count) is kept in `hs.settings` under
+- Every key typed (Backspace too) adds the time since the previous one, unless more than
+  `pauseReset` (4 s) went by: that's "typing time" for **~1 h 15 min lost to typing** in the menu.
+- State (sound choice, voice on/off, today's count, typing totals) is kept in `hs.settings` under
   `typingNag.*`. Your own overrides come from the hub (`ctx.config`, from
   `~/.hammerspoon/vibe-toolkit/config/typing-nag.lua`).
 - **Since 1.5 it's a Vibe Toolkit tool** (`start`/`stop`/`status`/`badge`/`menu`). The hub owns
@@ -60,17 +62,36 @@ never for short things like a few words, search queries or shortcuts.
   count is always in its menu.
 - **Nag After** (1.6) puts the threshold in the menu: 40, 60, 80 or 120, saved as
   `typingNag.threshold`, which wins over `threshold` in the settings file.
+- **Time lost to typing** (1.8, 2026-12-10). The idea is from a friend's version, which showed
+  two times in its own menu bar item (`[mic] 27m · [keyboard] 1h42m`) and a line like "24676
+  characters, 102 min typing (by voice: ~27 min)". The owner liked the idea but found it clunky.
+  What was built: **one number, the difference**, as a grey line in the menu, plus the same since
+  Monday (the owner picked that extra). Nothing new in the menu bar.
+  - **All typing counts**, not only bursts past Nag After. Counting only long bursts was proposed
+    (code and commands typed by hand would inflate it); the owner chose all typing: "nobody types
+    code by hand now".
+  - **Voice pace: 900 characters a minute** (`speakRate`, ~150 words at ~6 characters a word, a
+    relaxed dictation pace). The friend's numbers imply the same rate. Wispr Flow claims faster,
+    but starting and checking dictation takes time too.
+  - **Saved by the 5 s tick, not on every key:** the key watcher has to stay fast (macOS disables
+    slow ones). A reload or quit can drop up to 5 s of typing.
+  - **Stored as four numbers** (`typingNag.chars`, `.secs` for `typingNag.day`; `.weekChars`,
+    `.weekSecs` for the earlier days of that week), folded together when the day changes. Plain
+    numbers rather than a table per day: nothing to prune, and `defaults read` shows them.
+  - **Rejected (2026-12-10):** the menu bar pill; a second line on the nag ("48 s of typing · ~10 s
+    to say it"); showing minutes instead of the count on the optional menu bar icon.
 
 ## Testing status
 
-- `lua tools/typing-nag/test/test.lua` (55 checks, on the strict stub): bursts and what ends
+- `lua tools/typing-nag/test/test.lua` (76 checks, on the strict stub): bursts and what ends
   them, escalation, voice and its fallback, sounds, ignored apps and synthetic keys, start/stop,
-  the tick restarting a disabled key watcher, midnight, the count across reloads, settings, and
-  moving in a 1.1–1.4 pause. Installing, moving in and uninstalling are in `test/install-test.sh`.
+  the tick restarting a disabled key watcher, midnight, the count across reloads, settings,
+  moving in a 1.1–1.4 pause, and time lost to typing (pauses, Backspace, the week, Monday). Installing, moving in and uninstalling are in `test/install-test.sh`.
   The original 1.1 simulator (19 checks) was never saved.
 - Real-Mac confirmation: `vibe-toolkit` shows "on" once the hub reports
   `vibeToolkit.typing-nag.loaded = ok`.
-- 1.5 runs on the Conductor Mac (2026-12-02); 1.6 hasn't run on a Mac yet.
+- 1.5 runs on the Conductor Mac (2026-12-02); 1.6 hasn't run on a Mac yet. 1.8's time lost is
+  tested only on the stub: whether the numbers feel right needs a few real days.
 
 ## Ideas proposed but not built (2026-10)
 
