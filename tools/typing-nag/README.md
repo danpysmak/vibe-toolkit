@@ -6,6 +6,7 @@ dictation instead. Short stuff (a few words, shortcuts, search queries) never tr
 - 60 characters in one go → a sound + an on-screen nudge
 - keep going → it escalates ("🪨 Stone-age input detected"), and a robot voice joins in
 - 11 synthesized sounds to pick from (club bonk, sad trombone, red alert, chimp pant-hoot, …)
+- its menu shows the time typing cost you today and this week, compared with saying it
 - open `preview/index.html` to hear them all before installing
 
 ## Install
@@ -25,6 +26,8 @@ Vibe Toolkit icon → Typing Nag:
 | Item | What it does |
 |---|---|
 | *N nags today* | today's count; starts over at midnight |
+| *~1 h 15 min lost to typing* | how much longer today's typing took than saying it would have (see below); shown once it's a minute or more |
+| *~6 h 40 min this week* | the same, since Monday |
 | Pause for 1 Hour | right under Typing Nag in the Vibe Toolkit menu: quiet for an hour, then back on by itself (also across restarts); Resume Now while paused |
 | Turn Off | quiet until you choose Turn On |
 | Sound ▸ | pick a sound (plays on select), Random from the Pack, or any macOS sound |
@@ -39,8 +42,9 @@ Sound, voice and Nag After are in its menu. Everything else is in
 `~/.hammerspoon/vibe-toolkit/config/typing-nag.lua` (or ask Claude to change it). Saving the file
 applies it right away, and updates never touch it. It overrides any option from the `cfg` block at
 the top of `typing-nag.lua`: threshold (60 chars), repeat interval, idle reset (4 s), voice
-(`Zarvox`, `Bad News`, `Whisper`, …), the on-screen messages and voice lines, and apps to ignore
-(e.g. your terminal or code editor):
+(`Zarvox`, `Bad News`, `Whisper`, …), the on-screen messages and voice lines, apps to ignore
+(e.g. your terminal or code editor), and how fast you speak (`speakRate`, 900 characters a
+minute):
 ```lua
 return {
   threshold  = 80,
@@ -51,15 +55,27 @@ return {
 ## Privacy
 
 It watches key-down events locally to **count** characters in the current burst. It never
-records which keys you press, writes nothing but today's count and your settings, and makes no
-network connections. Password fields are invisible to it (macOS secure input). The whole thing is
-about 250 lines of readable Lua in `typing-nag.lua`.
+records which keys you press. It writes nothing but today's count, how many characters you typed
+and for how long (totals for today and for earlier days this week), and your settings, and it
+makes no network connections. Password fields are invisible to it (macOS secure input). The whole thing is
+about 300 lines of readable Lua in `typing-nag.lua`.
 
 ## How it counts
 
 A "burst" is printable characters typed without a 4-second pause. Enter, Tab, Esc, and any
 ⌘/Ctrl shortcut end the burst; Backspace and arrow keys don't count. Text inserted by dictation
 or other apps (synthetic keystrokes) is ignored.
+
+## Time lost to typing
+
+- **Typing time** is the time between your keystrokes, Backspace included (fixing typos is part
+  of typing). A pause over 4 seconds isn't typing, so time spent reading or thinking never counts.
+- **All typing counts**, short or long, in every app except the ones you ignore. Text that
+  dictation or other apps insert doesn't.
+- **By voice** is the same characters at 900 a minute (about 150 words, a relaxed dictation pace).
+  Change it with `speakRate` in your settings file.
+- **Lost** is typing time minus time by voice. Today's starts over at midnight, the week's on
+  Monday. While Typing Nag is paused or off, it doesn't watch the keyboard, so nothing is counted.
 
 ## Troubleshooting
 

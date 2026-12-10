@@ -3,6 +3,9 @@
 To ship a new version: add a section at the top. The first `## ` heading is the version, and its
 bullets are what `vibe-toolkit install` and `update` print as "What's new". Write them for the user.
 
+## 1.8 — 2026-12-10
+- Typing Nag's menu now shows how much time typing cost you compared with dictating, e.g. "~1 h 15 min lost to typing", and below it the total since Monday. It counts all your typing, at about 150 spoken words a minute.
+
 ## 1.7 — 2026-12-03
 - Pause for 1 Hour is now right under Typing Nag in the Vibe Toolkit menu, one click away (Resume Now while it's paused).
 
