@@ -352,6 +352,12 @@ local function lines(x)
   return {}
 end
 
+-- A status line can be styled text (hs.styledtext): columns lined up with tab stops, a colored
+-- number. The menu shows it as it is. (A tooltip built with .. gets its plain text: in
+-- Hammerspoon, "string" .. styledtext is a plain string.)
+local STYLED = hs.getObjectMetatable("hs.styledtext")
+local function isStyled(x) return STYLED ~= nil and getmetatable(x) == STYLED end
+
 local function call(t, fname)
   if not t.mod or type(t.mod[fname]) ~= "function" then return nil end
   local ok, res = pcall(t.mod[fname])
@@ -426,7 +432,7 @@ local function toolItems(t, inHub)
     item("Show Hammerspoon Console", function() hs.openConsole() end)
     item("Reload", function() hs.reload() end)
   else
-    for _, l in ipairs(lines(call(t, "status"))) do info(tostring(l)) end
+    for _, l in ipairs(lines(call(t, "status"))) do info(isStyled(l) and l or tostring(l)) end
     if st == "paused" then info("Paused until " .. hhmm(untilTime))
     elseif st == "off" then info("Off") end
     if t.configError then info("Your settings file has an error, so the defaults apply") end

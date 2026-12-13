@@ -50,6 +50,10 @@ Raycast as the control surface (another app; Raycast can't run the tools).
   every tool has: status line(s), Turn Off (or Turn On), Uninstall <Tool>…, Version. In between, its own settings as menu items (Typing Nag: Sound, Voice Escalation, Nag
   After; Language Fix: Switch Keyboard Language Too; Telegram Mic Fix: Show Log). The generic
   "Edit Settings…" (which opened a Lua file) is gone; the files still work for rare options.
+- **A status line can be styled text** (1.4, for Typing Nag's Lost / Typing / Voice table):
+  `hs.styledtext` is passed through to the menu as it is (detected with
+  `hs.getObjectMetatable("hs.styledtext")`), anything else is `tostring`'d. A tooltip built with
+  `..` gets the plain text by itself: in Hammerspoon, "string" .. styledtext is a string.
   A tool's own icon, if turned on, opens the same menu as its row.
 - **Rows are quiet while on:** only "· Off", "· Paused until 15:30" or "· Didn't load" is added.
 - **Hammerspoon's own icon is hidden** (`hs.menuIcon(false)`), but only when Vibe Toolkit
@@ -124,7 +128,7 @@ distributed notifications named after `control=` in its `tool.conf`:
 
 Vibe Toolkit 1.0 runs on the Conductor Mac (2026-12-02). The 1.1 changes (app tools in the hub,
 menus per tool) are tested only against the strict stub, and the app's Swift was only
-type-checked on the Mac.
+type-checked on the Mac. 1.4's styled status lines haven't been seen in a real menu yet.
 
 ## Testing
 

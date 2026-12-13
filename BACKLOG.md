@@ -11,9 +11,11 @@ fix and get an OK before building it.
   way to check. 1.1 adds Break Every ▸ and Break Length ▸ (try a 10-second break). 1.2 skips
   with Return instead of Esc: start a Wispr Flow recording, Take a Break Now, press Return, and
   the break should end with the recording still going.
-- [ ] **Watch Typing Nag 1.8's "lost to typing" for a few real days.** It's tested only on the
-  stub. Do the numbers feel believable, is 900 characters a minute by voice (`speakRate`) about
-  right for Wispr Flow, and does the week line read clearly under today's?
+- [ ] **See Typing Nag 1.9's time table on a real Mac** (with Vibe Toolkit 1.4). It's tested only
+  on the stub. Do the columns line up and fit snugly (tab stops in `typing-nag.lua`), is Lost
+  yellow on the greyed-out line in Dark and Light Mode, does the grey match "12 nags today", and
+  after a few days: do the numbers feel believable, is 900 characters a minute by voice
+  (`speakRate`) about right for Wispr Flow?
 
 ## Open bugs
 

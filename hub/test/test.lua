@@ -35,13 +35,13 @@ local function newHome()
 end
 
 -- A tool that logs what the hub calls. opts: conf lines, body (replaces the module), icons.
-LOG, BADGE, FAILSTATUS, QUICK = {}, {}, {}, {}
+LOG, BADGE, FAILSTATUS, QUICK, STATUS = {}, {}, {}, {}, {}
 local FAKE = [[
 local ctx = ...
 local M = {}
 function M.start() LOG[#LOG + 1] = ctx.id .. ":start" end
 function M.stop() LOG[#LOG + 1] = ctx.id .. ":stop" end
-function M.status() if FAILSTATUS[ctx.id] then error("status broke") end return ctx.id .. " is fine" end
+function M.status() if FAILSTATUS[ctx.id] then error("status broke") end return STATUS[ctx.id] or (ctx.id .. " is fine") end
 function M.badge() return BADGE[ctx.id] end
 function M.menu() return { { title = ctx.id .. " option", fn = function() LOG[#LOG + 1] = ctx.id .. ":option" end } } end
 function M.quick() return QUICK[ctx.id] end
@@ -165,6 +165,13 @@ do
   BADGE.beta = "3"; H.refresh()
   check("a tool's badge is drawn next to its icon", kinds(pins[2].icon) == "text,image", kinds(pins[2].icon))
   check("tooltip carries the status", pins[2].tooltip == "Beta: beta is fine", pins[2].tooltip)
+  STATUS.beta = { hs.styledtext.new("Today\t1h", { color = { list = "System", name = "systemYellowColor" } }), "plain line" }
+  H.refresh()
+  pinItems = sim.open(pins[2])
+  check("a styled status line is shown as it is, greyed like the others",
+    getmetatable(pinItems[1].title) == sim.styledMeta and pinItems[1].disabled == true and pinItems[2].title == "plain line")
+  check("…and the tooltip gets its plain text", pins[2].tooltip == "Beta: Today\t1h", pins[2].tooltip)
+  STATUS.beta = nil; H.refresh()
 
   -- pause
   under("Alpha")[1].fn()
