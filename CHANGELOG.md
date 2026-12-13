@@ -4,6 +4,9 @@ Vibe Toolkit itself: the hub (its menu bar icon) and the `vibe-toolkit` command.
 own `CHANGELOG.md` in `tools/<tool>/`. To ship a new version, add a section at the top: the first
 `## ` heading is the version, and its bullets are what the installer prints as "What's new".
 
+## 1.4 — 2026-12-13
+- A tool's menu can now show lines with columns and color. Typing Nag 1.9 uses it for its Lost / Typing / Voice table.
+
 ## 1.3 — 2026-12-03
 - Updating Telegram Mic Fix no longer fills the window with compiler warnings while it rebuilds: you see them only if the build fails.
 

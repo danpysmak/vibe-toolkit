@@ -18,7 +18,7 @@ line: it moves them in, keeping your settings.
 
 | Tool | What it fixes | How it works | Version |
 |---|---|---|---|
-| [**Typing Nag**](tools/typing-nag/) | I hand-type long sentences instead of dictating | Plays a sound (a club bonk by default) once you hand-type 60+ characters in one go. Short text never triggers it. Its menu shows how much time typing cost you today and this week, compared with saying it. | 1.8 |
+| [**Typing Nag**](tools/typing-nag/) | I hand-type long sentences instead of dictating | Plays a sound (a club bonk by default) once you hand-type 60+ characters in one go. Short text never triggers it. Its menu has a small table of the time typing cost you today and this week, next to what saying it would have taken. | 1.9 |
 | [**Language Fix**](tools/language-fix/) | Text typed with the keyboard set to the wrong language (`ghbdtn` instead of `привет`) | Select the text and press **⌘'**. It's retyped in the other language (English ⇄ Russian), and the keyboard switches to it too. | 1.2 |
 | [**Telegram Mic Fix**](tools/telegram-mic-fix/) | Telegram voice messages recorded with the JOUNIVO USB mic sound like Donald Duck | While Telegram is the active app, it routes the mic through a virtual 48 kHz mic. Nothing changes in any other app. | 1.5 |
 | [**Look Away**](tools/look-away/) | Staring at the screen for hours (the 20-20-20 rule: every 20 minutes, look 20 feet away for 20 seconds) | Every 20 minutes the screen fades to dusk for 20 seconds with one line, "Look out the window", and a soft chime says when it's over. It waits until you pause typing, skips video calls, and stepping away counts as a break. You choose how often and how long in its menu. | 1.1 |
@@ -71,15 +71,17 @@ rest: what it's doing, Turn Off, **that tool's own settings**, and Uninstall:
 ```
  Typing Nag ▸                    Language Fix ▸                       Telegram Mic Fix ▸
    3 nags today                    Select text, then press ⌘'           Waiting for Telegram
-   ~25 min lost to typing          Turn Off                             JOUNIVO USB: needs the fix…
-   ~2 h 10 min this week           Switch Keyboard Language Too ✓       Turn Off
-   Turn Off                        Uninstall Language Fix…              Show Log
-   Sound ▸                         Version 1.2                          Uninstall Telegram Mic Fix…
-   Voice Escalation (Zarvox) ✓                                          Version 1.5
+               Lost Typing Voice   Turn Off                             JOUNIVO USB: needs the fix…
+   Today         25m    33m   8m   Switch Keyboard Language Too ✓       Turn Off
+   This week  1h 40m 2h 15m  35m   Uninstall Language Fix…              Show Log
+   Turn Off                        Version 1.2                          Uninstall Telegram Mic Fix…
+   Sound ▸                                                              Version 1.5
+   Voice Escalation (Zarvox) ✓
    Nag After ▸ (40/60/80/120)
+   How It's Counted ▸
    Show Count in Menu Bar
    Uninstall Typing Nag…
-   Version 1.8
+   Version 1.9
 
  Look Away ▸
    Next break in 12 min

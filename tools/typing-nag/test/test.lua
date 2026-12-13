@@ -209,7 +209,7 @@ do
   check("an expired old pause is just removed", pausedTo == nil and store["typingNag.pausedUntil"] == nil)
 end
 
--- ---------- 8. time lost to typing ----------
+-- ---------- 8. typing time ----------
 local function typedNow() return store["typingNag.chars"] or 0, store["typingNag.secs"] or 0 end
 do
   local M = load()
@@ -229,51 +229,112 @@ do
   sim.frontApp = "com.apple.Terminal"
   sim.type(chars(100)); sim.type(chars(100), { pid = 512 }); sim.advance(5)
   check("ignored apps and keys sent by apps aren't typing", (typedNow()) == 0 and select(2, typedNow()) == 0)
-
-  M = load()
-  sim.type(chars(100), { gap = 0.25 })
-  check("under a minute lost: just the count", #M.status() == 1, M.status()[2])
-  sim.type(chars(2900), { gap = 0.25 })  -- 3000 characters in 12.5 min; ~3.3 min by voice
-  check("all typing counts, not just long bursts: '~9 min lost to typing'", M.status()[2] == "~9 min lost to typing", M.status()[2])
-  check("…and no week line on the week's first day of typing", #M.status() == 2, M.status()[3])
-
-  store["typingNag.chars"], store["typingNag.secs"] = 24676, 6120  -- 102 min typing, ~27 min by voice
-  M = load({ keep = true })
-  check("the numbers survive a reload: '~1 h 15 min lost to typing'", M.status()[2] == "~1 h 15 min lost to typing", M.status()[2])
-  store["typingNag.chars"], store["typingNag.secs"] = 0, 3600
-  M = load({ keep = true })
-  check("a whole hour reads '~1 h'", M.status()[2] == "~1 h lost to typing", M.status()[2])
-  store["typingNag.chars"], store["typingNag.secs"] = 4500, 1800
-  M = load({ keep = true, config = { speakRate = 450 } })
-  check("speakRate from your settings: 4500 characters at 450 a minute is 10 min by voice", M.status()[2] == "~20 min lost to typing", M.status()[2])
 end
 
--- ---------- 9. this week ----------
+-- ---------- 9. the Lost / Typing / Voice table ----------
+-- A status line's cells (split at its tabs), e.g. { "Today", "1h 15m", "1h 42m", "27m" }.
+local function cells(line)
+  local out = {}
+  for c in (line:getString() .. "\t"):gmatch("([^\t]*)\t") do out[#out + 1] = c end
+  return out
+end
+local function rowIs(M, i, want)
+  local st = M.status()
+  local got = st[i] and type(st[i]) ~= "string" and table.concat(cells(st[i]), " | ") or tostring(st[i])
+  return got == table.concat(want, " | "), got
+end
+local function setTyped(day, c, s, wc, ws)
+  store["typingNag.day"], store["typingNag.chars"], store["typingNag.secs"] = day, c, s
+  store["typingNag.weekChars"], store["typingNag.weekSecs"] = wc or 0, ws or 0
+end
+do
+  local M = load()
+  sim.type(chars(100), { gap = 0.25 })
+  check("under a minute of typing this week: just the count", #M.status() == 1, #M.status())
+  sim.type(chars(2900), { gap = 0.25 })  -- 3000 characters in 12.5 min; 3.3 min by voice
+  local st = M.status()
+  check("then a header and two rows under the count", #st == 4 and st[1] == M.nagsToday .. " nags today", #st)
+  check("the header: Lost first, then Typing and Voice", table.concat(cells(st[2]), "|") == "|Lost|Typing|Voice", st[2]:getString())
+  check("all typing counts, not just long bursts: Today 9m lost, 12m typing, 3m by voice", rowIs(M, 3, { "Today", "9m", "12m", "3m" }))
+  check("…and This week says the same on the week's first day", rowIs(M, 4, { "This week", "9m", "12m", "3m" }))
+
+  local today = os.date("%Y-%m-%d")
+  setTyped(today, 24676, 6120)  -- 102 min typing, 27.4 min by voice
+  M = load({ keep = true })
+  check("the numbers survive a reload, in the short format: 1h 15m, 1h 42m, 27m", rowIs(M, 3, { "Today", "1h 15m", "1h 42m", "27m" }))
+  setTyped(today, 0, 3600)
+  M = load({ keep = true })
+  check("a whole hour reads 1h; no text, no voice: 0m", rowIs(M, 3, { "Today", "1h", "1h", "0m" }))
+  setTyped(today, 100, 40)
+  M = load({ keep = true })
+  check("under a minute by voice reads <1m", rowIs(M, 3, { "Today", "1m", "1m", "<1m" }))
+  setTyped(today, 3060, 636)  -- 10.6 min typing, 3.4 by voice: 7.2 lost, but the row has to add up
+  M = load({ keep = true })
+  check("Lost is Typing minus Voice as shown, so the row adds up (11m − 3m = 8m)", rowIs(M, 3, { "Today", "8m", "11m", "3m" }))
+  setTyped(today, 4500, 1800)
+  M = load({ keep = true, config = { speakRate = 450 } })
+  check("speakRate from your settings: 4500 characters at 450 a minute is 10m by voice", rowIs(M, 3, { "Today", "20m", "30m", "10m" }))
+
+  -- how the rows are drawn
+  M = load({ keep = true })
+  local row3 = M.status()[3]
+  local lostStyle, restStyle = row3.runs[2][2], row3.runs[3][2]
+  check("Light Mode: Lost is a dark gold", lostStyle.color.red == 0.72 and lostStyle.color.list == nil)
+  check("…the other cells are macOS's grey for lines you can't click",
+    row3.runs[1][2].color.name == "disabledControlTextColor" and restStyle.color.name == "disabledControlTextColor")
+  check("…in the menu font, on right-aligned tab stops at 118, 178, 235 pt",
+    restStyle.font.size == 13 and restStyle.paragraphStyle.tabStops[1].location == 118
+    and restStyle.paragraphStyle.tabStops[3].location == 235 and restStyle.paragraphStyle.tabStops[2].tabStopType == "right")
+  check("…and the header is smaller", M.status()[2].runs[1][2].font.size == 11)
+  sim.interfaceStyle = "Dark"
+  check("Dark Mode: Lost is macOS's own yellow", M.status()[3].runs[2][2].color.name == "systemYellowColor")
+  check("the first line is still the plain count (the pinned icon's tooltip)", M.status()[1] == M.nagsToday .. " nags today" and M.nagsToday > 0)
+end
+
+-- ---------- 10. this week ----------
 do
   local M = load()  -- Tuesday 2026-12-01
-  store["typingNag.day"], store["typingNag.nags"] = "2026-11-30", 3  -- Monday
-  store["typingNag.chars"], store["typingNag.secs"] = 0, 3600
+  store["typingNag.nags"] = 3
+  setTyped("2026-11-30", 0, 3600)  -- Monday
   M = load({ keep = true })
-  local st = M.status()
-  check("Monday's typing moves to the week: '~1 h lost to typing this week'",
-    #st == 2 and st[1] == "0 nags today" and st[2] == "~1 h lost to typing this week", table.concat(st, " | "))
-  check("…today's numbers start at 0", store["typingNag.chars"] == 0 and store["typingNag.weekSecs"] == 3600)
+  check("Monday's typing moves to This week; Today starts at 0", rowIs(M, 3, { "Today", "0m", "0m", "0m" })
+    and rowIs(M, 4, { "This week", "1h", "1h", "0m" }) and M.status()[1] == "0 nags today")
+  check("…and is saved that way", store["typingNag.chars"] == 0 and store["typingNag.weekSecs"] == 3600)
   sim.type(chars(3000), { gap = 0.25 })
-  st = M.status()
-  check("with typing today: today's line, then '~1 h 9 min this week'",
-    st[2] == "~9 min lost to typing" and st[3] == "~1 h 9 min this week", table.concat(st, " | "))
+  check("with typing today: Today 9m, This week 1h 9m (1h 12m typing, 3m by voice)",
+    rowIs(M, 3, { "Today", "9m", "12m", "3m" }) and rowIs(M, 4, { "This week", "1h 9m", "1h 12m", "3m" }), select(2, rowIs(M, 4, {})))
   M.stop(); sim.advance(5 * 86400); M.start()  -- Sunday
-  st = M.status()
-  check("Sunday is still the same week", #st == 2 and st[2] == "~1 h 9 min lost to typing this week", table.concat(st, " | "))
+  check("Sunday is still the same week", rowIs(M, 3, { "Today", "0m", "0m", "0m" }) and rowIs(M, 4, { "This week", "1h 9m", "1h 12m", "3m" }))
   M.stop(); sim.advance(86400); M.start()  -- Monday
-  check("a new week starts on Monday", #M.status() == 1 and store["typingNag.weekSecs"] == 0, table.concat(M.status(), " | "))
+  check("a new week starts on Monday: no table until there's typing", #M.status() == 1 and store["typingNag.weekSecs"] == 0)
 
-  store["typingNag.day"], store["typingNag.chars"], store["typingNag.secs"] = "2026-12-05", 0, 3600  -- last Saturday
-  store["typingNag.weekChars"], store["typingNag.weekSecs"] = 0, 7200
+  setTyped("2026-12-05", 0, 3600, 0, 7200)  -- last Saturday
   M = load({ keep = true })
-  check("days from an earlier week aren't counted", #M.status() == 1, table.concat(M.status(), " | "))
+  check("days from an earlier week aren't counted", #M.status() == 1)
   sim.type(chars(3000), { gap = 0.25 })
-  check("…and today's line stands alone", #M.status() == 2 and M.status()[2] == "~9 min lost to typing", table.concat(M.status(), " | "))
+  check("…so This week starts with today", rowIs(M, 4, { "This week", "9m", "12m", "3m" }))
+end
+
+-- ---------- 11. How It's Counted ----------
+do
+  local M = load()
+  local how = sim.find(sim.checkItems(M.menu(), "typing-nag"), "How It's Counted")
+  local text = {}
+  for _, it in ipairs(how and how.menu or {}) do
+    if it.title ~= "-" then text[#text + 1] = it.title; check("'" .. it.title .. "' is a grey line", it.disabled == true) end
+  end
+  text = table.concat(text, "\n")
+  check("it says what each column means", text:find("Lost: how much longer typing took than talking", 1, true)
+    and text:find("Typing: the time between your keystrokes", 1, true), text)
+  check("…with this Mac's numbers: a 4 s pause, 150 words a minute",
+    text:find("A pause over 4 seconds isn't typing", 1, true) and text:find("about 150 words a minute", 1, true), text)
+  check("…and that dictated text doesn't count", text:find("Text that dictation inserts doesn't count", 1, true))
+  M = load({ config = { speakRate = 450, pauseReset = 3, ignoreSynthetic = false } })
+  text = {}
+  for _, it in ipairs(sim.find(M.menu(), "How It's Counted").menu) do text[#text + 1] = it.title end
+  text = table.concat(text, "\n")
+  check("settings change the lines: 3 seconds, 80 words, and no dictation line",
+    text:find("over 3 seconds", 1, true) and text:find("about 80 words", 1, true) and not text:find("dictation", 1, true), text)
 end
 
 print(("typing-nag: %d passed, %d failed"):format(pass, fail))

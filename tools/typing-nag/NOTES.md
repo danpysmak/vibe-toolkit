@@ -80,18 +80,46 @@ never for short things like a few words, search queries or shortcuts.
     numbers rather than a table per day: nothing to prune, and `defaults read` shows them.
   - **Rejected (2026-12-10):** the menu bar pill; a second line on the nag ("48 s of typing · ~10 s
     to say it"); showing minutes instead of the count on the optional menu bar icon.
+- **The time table** (1.9, 2026-12-13) replaced 1.8's lines. The owner found "~1 h 15 min lost to
+  typing" unclear and hard to believe: you think "but I'd have spent time talking too", and the
+  line doesn't show it. The friend's version did, by showing both times. Steps on the way, all
+  the owner's picks: show both times (typing and voice), then the loss as well, then a small
+  table with **Lost first**, **no "~"** ("the point is clear"), short times ("1h 42m"), tight
+  columns, and **Lost in yellow** to show how badly it's going.
+  - **Lost = rounded Typing − rounded Voice**, so each row adds up as shown (11m − 3m = 8m, where
+    the exact figure would round to 7m).
+  - **Columns need styled text:** macOS menus can't line up plain text, so the rows are
+    `hs.styledtext` with right-aligned tab stops at 118, 178 and 235 pt, measured on the Mac with
+    the 13 pt menu font ("This week" 61 pt, "1h 56m" about 45 pt, "10h 50m" 53 pt): about 12 pt
+    between columns for a full week. 227 pt for Voice was tried first and ran "7h 49m 1h 56m"
+    together. The hub shows styled status lines
+    since Vibe Toolkit 1.4. The first line ("12 nags today") stays plain text.
+  - **Colors are set on every cell:** the grey is macOS's `disabledControlTextColor` (from the
+    System color list), on the assumption that macOS draws a greyed-out item's styled text in its
+    own colors. If it greys it out instead, the table is all grey but still lines up. Yellow is
+    `systemYellowColor` in Dark Mode and a darker gold (0.72, 0.55, 0) in Light Mode, where
+    macOS's yellow is hard to read on a light menu (`hs.host.interfaceStyle()`, checked each time
+    the menu opens).
+  - **How It's Counted ▸** (like Look Away's How It Works ▸): the rules in grey lines, built from
+    this Mac's settings (the pause, the voice pace, whether dictated text counts).
+  - **Rejected (2026-12-13):** both times without the loss; the loss first in a sentence ("1h 15m
+    lost (typed 1h 42m, voice ~27m)"); a word count ("Typed 4,112 words in 1h 42m"); orange and
+    red for Lost.
 
 ## Testing status
 
-- `lua tools/typing-nag/test/test.lua` (76 checks, on the strict stub): bursts and what ends
+- `lua tools/typing-nag/test/test.lua` (97 checks, on the strict stub): bursts and what ends
   them, escalation, voice and its fallback, sounds, ignored apps and synthetic keys, start/stop,
   the tick restarting a disabled key watcher, midnight, the count across reloads, settings,
-  moving in a 1.1–1.4 pause, and time lost to typing (pauses, Backspace, the week, Monday). Installing, moving in and uninstalling are in `test/install-test.sh`.
+  moving in a 1.1–1.4 pause, typing time (pauses, Backspace), the table (cells, short times,
+  rows adding up, colors in Dark and Light Mode, tab stops), the week and Monday, and How It's
+  Counted. Installing, moving in and uninstalling are in `test/install-test.sh`.
   The original 1.1 simulator (19 checks) was never saved.
 - Real-Mac confirmation: `vibe-toolkit` shows "on" once the hub reports
   `vibeToolkit.typing-nag.loaded = ok`.
-- 1.5 runs on the Conductor Mac (2026-12-02); 1.6 hasn't run on a Mac yet. 1.8's time lost is
-  tested only on the stub: whether the numbers feel right needs a few real days.
+- 1.5 runs on the Conductor Mac (2026-12-02); 1.6 hasn't run on a Mac yet. The 1.9 table is
+  tested only on the stub: how the columns line up, whether the yellow shows on a greyed-out
+  line, and whether the numbers feel right all need a real Mac.
 
 ## Ideas proposed but not built (2026-10)
 

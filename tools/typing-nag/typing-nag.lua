@@ -27,7 +27,7 @@ local cfg = {
     -- "com.apple.Terminal", "com.googlecode.iterm2", "com.microsoft.VSCode",
   },
   ignoreSynthetic = true, -- skip keystrokes sent by apps (text expanders, dictation tools)
-  speakRate   = 900,    -- characters a minute by voice (~150 words), for "lost to typing" in the menu
+  speakRate   = 900,    -- characters a minute by voice (~150 words), for the Voice column in the menu
 }
 for k, v in pairs(ctx.config or {}) do cfg[k] = v end
 
@@ -146,14 +146,45 @@ local function addTyping(now, chars)
   typedDirty = true
 end
 
--- Seconds lost: the time typing took, minus the time saying the same characters would take.
-local function lost(chars, secs) return math.max(0, secs - chars / cfg.speakRate * 60) end
+-- ---------- the table atop its menu ----------
+--                  Lost  Typing  Voice
+--   Today        1h 15m  1h 42m    27m
+--   This week    5h 50m  7h 50m     2h
+-- Voice is how long saying the same characters would take. Lost is Typing minus Voice, worked
+-- out from the rounded minutes, so the row always adds up.
 local function minutes(secs) return math.floor(secs / 60 + 0.5) end
-local function duration(secs)  -- "25 min", "1 h", "1 h 15 min"
-  local m = minutes(secs)
-  if m < 60 then return m .. " min" end
+local function hm(m, secs)  -- "0m", "<1m", "27m", "2h", "1h 42m"
+  if m == 0 then return (secs or 0) > 0 and "<1m" or "0m" end
+  if m < 60 then return m .. "m" end
   local h, r = math.floor(m / 60), m % 60
-  return h .. " h" .. (r > 0 and (" " .. r .. " min") or "")
+  return h .. "h" .. (r > 0 and (" " .. r .. "m") or "")
+end
+
+-- Columns line up on right-aligned tab stops: the right edges of Lost, Typing and Voice, in points
+-- from the start of the line. Measured with macOS 26's 13 pt menu font: "This week" is 61 pt and
+-- "1h 56m" about 45 pt wide, so a full week's numbers keep about 12 pt between columns ("10h 50m",
+-- 53 pt, still fits).
+local MENU_FONT = hs.styledtext.defaultFonts.menu or { name = ".AppleSystemUIFont", size = 13 }
+local HEAD_FONT = { name = MENU_FONT.name, size = 11 }
+local PARA = { tabStops = {
+  { location = 118, tabStopType = "right" }, { location = 178, tabStopType = "right" },
+  { location = 235, tabStopType = "right" },
+} }
+-- Styled text keeps its own colors in a menu, so the grey is set too: the one macOS uses for
+-- lines you can't click. Lost is yellow: macOS's own in Dark Mode, a darker gold in Light Mode,
+-- where that yellow is hard to read on a light menu.
+local GREY = { list = "System", name = "disabledControlTextColor" }
+local YELLOW_DARK = { list = "System", name = "systemYellowColor" }
+local YELLOW_LIGHT = { red = 0.72, green = 0.55, blue = 0 }
+
+local function cell(text, color, font)
+  return hs.styledtext.new(text, { font = font or MENU_FONT, color = color or GREY, paragraphStyle = PARA })
+end
+local function row(label, chars, secs, yellow)
+  local voice = chars / cfg.speakRate * 60
+  local t, v = minutes(secs), minutes(voice)
+  return cell(label) .. cell("\t" .. hm(math.max(0, t - v)), yellow)
+    .. cell("\t" .. hm(t, secs) .. "\t" .. hm(v, voice))
 end
 
 local function reset() count = 0; nextNag = cfg.threshold; burstNags = 0 end
@@ -242,18 +273,17 @@ function M.stop()
   reset()
 end
 
--- Grey lines atop its menu: today's count, then the time lost to typing today and this week
--- (since Monday), each once it's a minute or more. The week's line is left out while it would
--- say the same as today's.
+-- Grey lines atop its menu: today's count, then the table (today, and this week since Monday)
+-- once there's a minute of typing this week.
 function M.status()
   rollDay()
   local out = { M.nagsToday == 1 and "1 nag today" or (M.nagsToday .. " nags today") }
-  local todayLost = lost(typed.chars, typed.secs)
-  local weekLost = todayLost + lost(typed.weekChars, typed.weekSecs)
-  if todayLost >= 60 then out[#out + 1] = "~" .. duration(todayLost) .. " lost to typing" end
-  if weekLost >= 60 and (todayLost < 60 or minutes(weekLost) > minutes(todayLost)) then
-    out[#out + 1] = "~" .. duration(weekLost) .. (todayLost >= 60 and " this week" or " lost to typing this week")
-  end
+  local weekChars, weekSecs = typed.weekChars + typed.chars, typed.weekSecs + typed.secs
+  if minutes(weekSecs) < 1 then return out end
+  local yellow = hs.host.interfaceStyle() == "Dark" and YELLOW_DARK or YELLOW_LIGHT
+  out[#out + 1] = cell("\tLost\tTyping\tVoice", GREY, HEAD_FONT)
+  out[#out + 1] = row("Today", typed.chars, typed.secs, yellow)
+  out[#out + 1] = row("This week", weekChars, weekSecs, yellow)
   return out
 end
 
@@ -266,6 +296,22 @@ local function soundItem(name, label)
   return { title = label or name, checked = choice == name, fn = function()
     choice = name; hs.settings.set(KEY .. "sound", name); play(name)
   end }
+end
+
+-- How It's Counted: what the table's numbers mean, in grey lines, true for this Mac's settings.
+-- The same rules are in README.md; keep them in step.
+local function howItsCounted()
+  local items = {}
+  local function line(s) items[#items + 1] = { title = s, disabled = true } end
+  line("Lost: how much longer typing took than talking")
+  line("Typing: the time between your keystrokes")
+  line(("A pause over %g seconds isn't typing"):format(cfg.pauseReset))
+  line(("Voice: the same text at about %d words a minute"):format(math.floor(cfg.speakRate / 60 + 0.5) * 10))
+  items[#items + 1] = { title = "-" }
+  line("Every app counts, except ones you ignore")
+  if cfg.ignoreSynthetic then line("Text that dictation inserts doesn't count") end
+  line("Today starts at midnight, the week on Monday")
+  return items
 end
 
 local THRESHOLDS = { 40, 60, 80, 120 }
@@ -297,6 +343,7 @@ function M.menu()
         if voiceOn then sayLine() end
       end },
     { title = "Nag After", menu = thresholdMenu() },
+    { title = "How It's Counted", menu = howItsCounted() },
   }
 end
 

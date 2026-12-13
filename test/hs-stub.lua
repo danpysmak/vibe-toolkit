@@ -140,14 +140,69 @@ function M.new(opts)
       return newImage(w, h, p)
     end,
   })
+  -- Styled text: the attributes the tools use, checked the way hs.styledtext reads them. Objects
+  -- keep their runs ({text, attrs}) so tests can see which part has which color. Joining follows
+  -- Hammerspoon: styled..styled and styled..string give styled text, but string..styled gives a
+  -- plain string (the styles are lost).
+  local function checkColor(c, what)
+    want(type(c) == "table", what .. " must be a color table")
+    if c.list ~= nil or c.name ~= nil then
+      want(type(c.list) == "string" and type(c.name) == "string", what .. ": list and name must both be strings")
+      return
+    end
+    for k, v in pairs(c) do
+      want(({ red = 1, green = 1, blue = 1, alpha = 1, white = 1 })[k] and type(v) == "number" and v >= 0 and v <= 1,
+        what .. ": unknown or bad key " .. tostring(k))
+    end
+  end
+  local STYLE_KEYS = { font = true, color = true, paragraphStyle = true }
+  local PARA_KEYS = { alignment = true, tabStops = true, defaultTabInterval = true, lineBreak = true }
+  local TAB_TYPES = { left = true, right = true, center = true, decimal = true }
+  local function checkStyle(attrs)
+    for k, v in pairs(attrs) do
+      want(STYLE_KEYS[k], "styledtext: unknown attribute " .. tostring(k))
+      if k == "font" then
+        want(type(v) == "string" or (type(v) == "table" and type(v.name) == "string" and type(v.size) == "number"),
+          "styledtext font must be a name or {name, size}")
+      elseif k == "color" then checkColor(v, "styledtext color")
+      elseif k == "paragraphStyle" then
+        want(type(v) == "table", "paragraphStyle must be a table")
+        for pk in pairs(v) do want(PARA_KEYS[pk], "paragraphStyle: unknown key " .. tostring(pk)) end
+        for i, stop in ipairs(v.tabStops or {}) do
+          want(type(stop) == "table" and type(stop.location) == "number"
+            and (stop.tabStopType == nil or TAB_TYPES[stop.tabStopType]), "tabStops[" .. i .. "] needs {location, tabStopType}")
+        end
+      end
+    end
+  end
+  local STYLED = {}
+  local function newStyled(runs)
+    local text = {}
+    for _, r in ipairs(runs) do text[#text + 1] = r[1] end
+    return setmetatable({ __styled = true, text = table.concat(text), runs = runs }, STYLED)
+  end
+  local styledMethods = { getString = function(self) return self.text end }
+  STYLED.__index = function(_, k)
+    if styledMethods[k] then return styledMethods[k] end
+    error(("hs stub: hs.styledtext object.%s isn't stubbed"):format(tostring(k)), 2)
+  end
+  STYLED.__concat = function(a, b)
+    if type(a) == "string" then return a .. b.text end  -- string..styled: a plain string, as in Hammerspoon
+    local runs = { table.unpack(a.runs) }
+    if type(b) == "string" then runs[#runs + 1] = { b, a.runs[#a.runs][2] }
+    else for _, r in ipairs(b.runs) do runs[#runs + 1] = r end end
+    return newStyled(runs)
+  end
   local styledtext = strict("hs.styledtext", {
     new = function(text, attrs)
       want(type(text) == "string", "styledtext.new needs a string")
       want(attrs == nil or type(attrs) == "table", "styledtext attributes must be a table")
-      return { __styled = true, text = text }
+      checkStyle(attrs or {})
+      return newStyled({ { text, attrs or {} } })
     end,
-    defaultFonts = { menuBar = { name = ".AppleSystemUIFont", size = 13 } },
+    defaultFonts = { menuBar = { name = ".AppleSystemUIFont", size = 13 }, menu = { name = ".AppleSystemUIFont", size = 13 } },
   })
+  sim.styledMeta = STYLED
   -- The element attributes hs.canvas knows (a subset: what the tools use), and their allowed values.
   local ELEMENT_KEYS = { type = true, frame = true, action = true, fillColor = true, strokeColor = true,
     strokeWidth = true, fillGradient = true, fillGradientColors = true, fillGradientCenter = true,
@@ -483,6 +538,7 @@ function M.new(opts)
   function sim.touch() sim.lastInput = sim.clock end
   local host = strict("hs.host", {
     idleTime = function() return sim.clock - sim.lastInput end,
+    interfaceStyle = function() return sim.interfaceStyle end,  -- "Dark", or nil for Light Mode
   })
   -- Cameras: sim.cameras[i].inUse says whether some app is using it.
   local camera = strict("hs.camera", {
@@ -540,6 +596,10 @@ function M.new(opts)
 
   local hs = strict("hs", {
     configdir = opts.configdir or "/tmp/hs-stub",
+    getObjectMetatable = function(name)
+      want(name == "hs.styledtext", "getObjectMetatable: only hs.styledtext is stubbed, not " .. tostring(name))
+      return STYLED
+    end,
     settings = settings, image = image, styledtext = styledtext, canvas = canvas, menubar = menubar,
     eventtap = eventtap, keycodes = keycodes, hotkey = hotkey, sound = sound, fs = fs, alert = alert,
     dialog = dialog, task = task, pathwatcher = pathwatcher, application = application,

@@ -3,6 +3,10 @@
 To ship a new version: add a section at the top. The first `## ` heading is the version, and its
 bullets are what `vibe-toolkit install` and `update` print as "What's new". Write them for the user.
 
+## 1.9 — 2026-12-13
+- The time typing cost you is now a small table at the top of Typing Nag's menu: Lost (in yellow), Typing and Voice, for today and this week. You see what you typed, what saying it would have taken, and the difference, in short times like 1h 42m.
+- New in its menu: How It's Counted, a few lines on where the numbers come from.
+
 ## 1.8 — 2026-12-10
 - Typing Nag's menu now shows how much time typing cost you compared with dictating, e.g. "~1 h 15 min lost to typing", and below it the total since Monday. It counts all your typing, at about 150 spoken words a minute.
 
