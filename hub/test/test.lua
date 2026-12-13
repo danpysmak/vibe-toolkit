@@ -396,12 +396,12 @@ do
   check("real tools: each row has its tool's icon", items[1].image ~= nil and items[2].image ~= nil and items[3].image ~= nil)
   check("real tools: Look Away's status and own items", sim.find(items, "Look Away", "Next break in 20 min") ~= nil
     and sim.find(items, "Look Away", "Take a Break Now") ~= nil and sim.find(items, "Look Away", "Chime When Done").checked == true)
-  check("real tools: Look Away's How It Works", sim.find(items, "Look Away", "How It Works", "Esc skips a break") ~= nil)
+  check("real tools: Look Away's How It Works", sim.find(items, "Look Away", "How It Works", "Return skips a break") ~= nil)
   check("real tools: Look Away's Break Every and Break Length", sim.find(items, "Look Away", "Break Every", "20 Minutes").checked == true
     and sim.find(items, "Look Away", "Break Length", "20 Seconds").checked == true)
   check("real tools: Look Away has no quick actions and can't pause", #under("Look Away") == 0 and not sim.find(items, "Look Away", "Pause"))
   click("Look Away", "Take a Break Now")
-  check("real tools: Take a Break Now dims the screen", #sim.visible() == 2 and sim.hotkeys[2].key == "escape" and sim.hotkeys[2].on == true)
+  check("real tools: Take a Break Now dims the screen", #sim.visible() == 2 and sim.hotkeys[2].key == "return" and sim.hotkeys[2].on == true)
   local played = #sim.played
   sim.advance(23)
   check("real tools: …and the break ends with the chime", #sim.visible() == 0 and sim.hotkeys[2].on == false

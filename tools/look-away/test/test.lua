@@ -1,6 +1,6 @@
 -- Simulator tests for look-away.lua on the strict fake Hammerspoon (test/hs-stub.lua): when a
 -- break comes (20 minutes of screen time, a pause in typing, not during a video call, not after
--- stepping away), what it draws, the horizon line, Esc, the hint, the chime, sleep and lock,
+-- stepping away), what it draws, the horizon line, Return, the hint, the chime, sleep and lock,
 -- several displays, the menu, Break Every and Break Length, How It Works and the settings file.
 -- Run from the repo: lua tools/look-away/test/test.lua
 local DIR = arg[0]:match("^(.*)/test/[^/]+$") or "."
@@ -33,7 +33,9 @@ local function work(seconds)
   while sim.clock < stop do sim.touch(); sim.advance(math.min(3, stop - sim.clock)) end
 end
 local function status() return M.status()[1] end
-local function esc() for _, h in ipairs(sim.hotkeys) do if h.key == "escape" then return h end end end
+local function hotkey(key) for _, h in ipairs(sim.hotkeys) do if h.key == key then return h end end end
+local function skip() return hotkey("return") end  -- the keypad's Enter is checked along with it
+local function skipOn(on) return skip().on == on and hotkey("padenter").on == on end
 local function chimes() local n = 0; for _, p in ipairs(sim.played) do if p == CHIME then n = n + 1 end end return n end
 local function textOf(c) for _, e in ipairs(c.elements) do if e.type == "text" then return e.text end end end
 -- What's on screen: the dimmed backgrounds, the horizon lines and the hints.
@@ -41,7 +43,7 @@ local function onScreen()
   local r = { backs = {}, horizons = {}, hints = {} }
   for _, c in ipairs(sim.visible()) do
     if c.frame.h == 2 then r.horizons[#r.horizons + 1] = c
-    elseif textOf(c) == "Esc to skip" then r.hints[#r.hints + 1] = c
+    elseif textOf(c) == "Return to skip" then r.hints[#r.hints + 1] = c
     else r.backs[#r.backs + 1] = c end
   end
   return r
@@ -53,7 +55,8 @@ fresh(nil, { start = false })
 check("loads and returns start/stop/status/menu", type(M.start) == "function" and type(M.stop) == "function"
   and type(M.status) == "function" and type(M.menu) == "function")
 check("off: no status line (the hub says Off)", #M.status() == 0)
-check("Esc isn't taken while no break shows", esc() and esc().on == false)
+check("Return and the keypad's Enter aren't taken while no break shows", skip() and hotkey("padenter") and skipOn(false))
+check("Esc is never taken: it cancels dictation (Wispr Flow)", hotkey("escape") == nil)
 M.start()
 check("on: next break in 20 min", status() == "Next break in 20 min", status())
 work(10 * 60)
@@ -69,8 +72,13 @@ for _ = 1, 20 do sim.type("x", { gap = 0.5 }) end  -- typing through the moment 
 check("typing when it's due: no break yet", #sim.visible() == 0)
 check("…and the menu says it's waiting for a pause", status() == "Next break when you pause typing", status())
 sim.advance(3)
+check("a 3 s pause to find the next word: still no break", #sim.visible() == 0)
+sim.type("x", { gap = 0.5 })
+sim.advance(3.4)
+check("…nor after the next word and another 3 s pause", #sim.visible() == 0)
+sim.advance(1)
 local s = onScreen()
-check("a 2 s pause: the break starts", #s.backs == 1 and #s.horizons == 1, #sim.visible())
+check("a 4 s pause: the break starts", #s.backs == 1 and #s.horizons == 1, #sim.visible())
 check("…fading in over 2 s", s.backs[1].fadeIn == 2 and s.horizons[1].fadeIn == 2)
 check("…with the message", textOf(s.backs[1]) == "Look out the window")
 check("…above the menu bar and Dock but below menus you open, on every Space and over full-screen apps", s.backs[1].level == 100
@@ -82,7 +90,7 @@ check("…darker in the middle", s.backs[1].elements[1].fillGradient == "radial"
 check("…the horizon line centred under the message", s.horizons[1].frame.x == (1512 - 220) / 2
   and s.horizons[1].frame.y > s.backs[1].elements[2].frame.y)
 check("…no hint until you touch something", #s.hints == 0)
-check("…Esc skips it now", esc().on == true)
+check("…Return skips it now (and the keypad's Enter)", skipOn(true))
 check("…the menu says so", status() == "Taking a break", status())
 
 -- ---------- 3. the horizon line, the hint, and the end ----------
@@ -97,14 +105,14 @@ check("…and stays centred", math.abs(onScreen().horizons[1].elements[2].frame.
 sim.touch()
 sim.advance(0.1)
 s = onScreen()
-check("touching the mouse shows Esc to skip", #s.hints == 1 and s.hints[1].fadeIn == 0.4)
+check("touching the mouse shows Return to skip", #s.hints == 1 and s.hints[1].fadeIn == 0.4)
 check("…near the bottom of the display", s.hints[1].frame.y > 800)
 local backs = sim.visible()
 sim.advance(10.1)
 check("after 20 s the break ends", #sim.visible() == 0, #sim.visible())
 check("…fading out over 1 s", backs[1].deleted and backs[1].fadeOut == 1)
 check("…with the chime", chimes() == 1, chimes())
-check("…Esc is yours again", esc().on == false)
+check("…Return is yours again", skipOn(false))
 check("…and the next break is 20 min away", status() == "Next break in 20 min", status())
 
 -- ---------- 4. typing straight through: it comes anyway after a minute ----------
@@ -115,7 +123,7 @@ check("typing past the moment it's due: still waiting", #sim.visible() == 0)
 for _ = 1, 30 do sim.type("x", { gap = 0.5 }) end  -- another 15 s
 check("a due break waits at most a minute for a pause", #onScreen().backs == 1)
 
--- ---------- 5. Esc ----------
+-- ---------- 5. Return ----------
 fresh()
 M.menu()[1].fn()  -- Take a Break Now
 backs = sim.visible()
@@ -123,13 +131,18 @@ check("Take a Break Now starts one right away", #onScreen().backs == 1)
 sim.advance(1)
 check("input in the first second doesn't show the hint (the click that started it)", #onScreen().hints == 0)
 sim.advance(5)
-esc().fn()
-check("Esc ends it at once", #sim.visible() == 0 and backs[1].fadeOut == 0.4)
+skip().fn()
+check("Return ends it at once", #sim.visible() == 0 and backs[1].fadeOut == 0.4)
 check("…without the chime", chimes() == 0)
-check("…and frees Esc", esc().on == false)
+check("…and frees Return", skipOn(false))
 check("…next break in 20 min", status() == "Next break in 20 min", status())
 sim.advance(30)
-check("nothing comes back after Esc", #sim.visible() == 0 and chimes() == 0)
+check("nothing comes back after Return", #sim.visible() == 0 and chimes() == 0)
+fresh()
+M.menu()[1].fn()
+sim.advance(3)
+hotkey("padenter").fn()
+check("the keypad's Enter ends it too", #sim.visible() == 0 and chimes() == 0 and skipOn(false))
 
 -- ---------- 6. video calls ----------
 fresh()
@@ -210,7 +223,7 @@ check("the choice survives a reload", item("Chime When Done").checked == false)
 fresh()
 M.menu()[1].fn()
 M.stop()
-check("Turn Off during a break removes it", #sim.visible() == 0 and esc().on == false)
+check("Turn Off during a break removes it", #sim.visible() == 0 and skipOn(false))
 check("…status is empty (the hub says Off)", #M.status() == 0)
 work(45 * 60); sim.advance(5)
 check("off: no breaks", #sim.visible() == 0)
@@ -240,14 +253,14 @@ local function how()
 end
 fresh()
 check("How It Works: the six rules", how() == "Every 20 minutes, the screen fades for 20 seconds | Look out the window until the chime"
-  .. " | Esc skips a break | - | Waits for a pause in your typing | Waits while your camera is on"
+  .. " | Return skips a break | - | Waits for a pause in your typing | Waits while your camera is on"
   .. " | 5 minutes without touching the Mac counts as a break", how())
 check("How It Works: it's the last of its items", M.menu()[#M.menu()].title == "How It Works")
 item("Chime When Done").fn()
 check("How It Works: chime off", how():find("Look out the window until the screen comes back", 1, true) ~= nil, how())
 fresh({ every = 1, seconds = 1, away = 1, waitForCamera = false, message = "Rest your eyes." })
 check("How It Works: follows the settings file", how() == "Every minute, the screen fades for 1 second | Rest your eyes until the chime"
-  .. " | Esc skips a break | - | Waits for a pause in your typing | 1 minute without touching the Mac counts as a break", how())
+  .. " | Return skips a break | - | Waits for a pause in your typing | 1 minute without touching the Mac counts as a break", how())
 fresh({ every = 30, seconds = 30 })
 check("How It Works: other numbers", how():find("Every 30 minutes, the screen fades for 30 seconds", 1, true) == 1, how())
 
@@ -323,7 +336,7 @@ work(10 * 60 - 35)
 for _ = 1, 80 do sim.type("x", { gap = 0.5 }) end  -- typing through the new moment, for 40 s
 check("…and waits for a pause from then, not from the first time it was due", #sim.visible() == 0
   and status() == "Next break when you pause typing", status())
-sim.advance(3)
+sim.advance(5)
 check("…until you pause", #onScreen().backs == 1)
 fresh(nil, { start = false })
 pick("Break Every", "45 Minutes")
