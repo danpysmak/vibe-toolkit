@@ -298,22 +298,6 @@ local function soundItem(name, label)
   end }
 end
 
--- How It's Counted: what the table's numbers mean, in grey lines, true for this Mac's settings.
--- The same rules are in README.md; keep them in step.
-local function howItsCounted()
-  local items = {}
-  local function line(s) items[#items + 1] = { title = s, disabled = true } end
-  line("Lost: how much longer typing took than talking")
-  line("Typing: the time between your keystrokes")
-  line(("A pause over %g seconds isn't typing"):format(cfg.pauseReset))
-  line(("Voice: the same text at about %d words a minute"):format(math.floor(cfg.speakRate / 60 + 0.5) * 10))
-  items[#items + 1] = { title = "-" }
-  line("Every app counts, except ones you ignore")
-  if cfg.ignoreSynthetic then line("Text that dictation inserts doesn't count") end
-  line("Today starts at midnight, the week on Monday")
-  return items
-end
-
 local THRESHOLDS = { 40, 60, 80, 120 }
 local function thresholdMenu()
   local list = { table.unpack(THRESHOLDS) }
@@ -343,7 +327,6 @@ function M.menu()
         if voiceOn then sayLine() end
       end },
     { title = "Nag After", menu = thresholdMenu() },
-    { title = "How It's Counted", menu = howItsCounted() },
   }
 end
 

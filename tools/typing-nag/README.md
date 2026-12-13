@@ -32,7 +32,6 @@ Vibe Toolkit icon → Typing Nag:
 | Sound ▸ | pick a sound (plays on select), Random from the Pack, or any macOS sound |
 | Voice Escalation | robot voice from the 2nd nag in one burst; uncheck to silence |
 | Nag After ▸ | how many characters before the first nag: 40, 60 (default), 80 or 120 |
-| How It's Counted ▸ | a few grey lines on where the table's numbers come from |
 | Show Count in Menu Bar | its own mic icon with today's count, next to the Vibe Toolkit bag (off by default) |
 | Uninstall Typing Nag… | removes it and its settings, and checks that they're gone |
 
@@ -84,7 +83,6 @@ or other apps (synthetic keystrokes) is ignored.
 - **Lost** is Typing minus Voice, in yellow, worked out from the minutes shown so each row adds
   up. Today starts over at midnight, the week on Monday. While Typing Nag is paused or off, it
   doesn't watch the keyboard, so nothing is counted.
-- The same rules are in its menu, under How It's Counted.
 
 ## Troubleshooting
 

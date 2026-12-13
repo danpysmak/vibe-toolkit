@@ -315,27 +315,5 @@ do
   check("…so This week starts with today", rowIs(M, 4, { "This week", "9m", "12m", "3m" }))
 end
 
--- ---------- 11. How It's Counted ----------
-do
-  local M = load()
-  local how = sim.find(sim.checkItems(M.menu(), "typing-nag"), "How It's Counted")
-  local text = {}
-  for _, it in ipairs(how and how.menu or {}) do
-    if it.title ~= "-" then text[#text + 1] = it.title; check("'" .. it.title .. "' is a grey line", it.disabled == true) end
-  end
-  text = table.concat(text, "\n")
-  check("it says what each column means", text:find("Lost: how much longer typing took than talking", 1, true)
-    and text:find("Typing: the time between your keystrokes", 1, true), text)
-  check("…with this Mac's numbers: a 4 s pause, 150 words a minute",
-    text:find("A pause over 4 seconds isn't typing", 1, true) and text:find("about 150 words a minute", 1, true), text)
-  check("…and that dictated text doesn't count", text:find("Text that dictation inserts doesn't count", 1, true))
-  M = load({ config = { speakRate = 450, pauseReset = 3, ignoreSynthetic = false } })
-  text = {}
-  for _, it in ipairs(sim.find(M.menu(), "How It's Counted").menu) do text[#text + 1] = it.title end
-  text = table.concat(text, "\n")
-  check("settings change the lines: 3 seconds, 80 words, and no dictation line",
-    text:find("over 3 seconds", 1, true) and text:find("about 80 words", 1, true) and not text:find("dictation", 1, true), text)
-end
-
 print(("typing-nag: %d passed, %d failed"):format(pass, fail))
 os.exit(fail == 0 and 0 or 1)

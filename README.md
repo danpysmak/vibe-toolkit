@@ -78,7 +78,6 @@ rest: what it's doing, Turn Off, **that tool's own settings**, and Uninstall:
    Sound ▸                                                              Version 1.5
    Voice Escalation (Zarvox) ✓
    Nag After ▸ (40/60/80/120)
-   How It's Counted ▸
    Show Count in Menu Bar
    Uninstall Typing Nag…
    Version 1.9

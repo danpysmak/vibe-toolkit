@@ -100,20 +100,18 @@ never for short things like a few words, search queries or shortcuts.
     `systemYellowColor` in Dark Mode and a darker gold (0.72, 0.55, 0) in Light Mode, where
     macOS's yellow is hard to read on a light menu (`hs.host.interfaceStyle()`, checked each time
     the menu opens).
-  - **How It's Counted ▸** (like Look Away's How It Works ▸): the rules in grey lines, built from
-    this Mac's settings (the pause, the voice pace, whether dictated text counts).
   - **Rejected (2026-12-13):** both times without the loss; the loss first in a sentence ("1h 15m
     lost (typed 1h 42m, voice ~27m)"); a word count ("Typed 4,112 words in 1h 42m"); orange and
-    red for Lost.
+    red for Lost; a How It's Counted ▸ submenu with the rules (built, then dropped before release:
+    "I don't think we need it"; the rules are in README.md).
 
 ## Testing status
 
-- `lua tools/typing-nag/test/test.lua` (97 checks, on the strict stub): bursts and what ends
+- `lua tools/typing-nag/test/test.lua` (86 checks, on the strict stub): bursts and what ends
   them, escalation, voice and its fallback, sounds, ignored apps and synthetic keys, start/stop,
   the tick restarting a disabled key watcher, midnight, the count across reloads, settings,
   moving in a 1.1–1.4 pause, typing time (pauses, Backspace), the table (cells, short times,
-  rows adding up, colors in Dark and Light Mode, tab stops), the week and Monday, and How It's
-  Counted. Installing, moving in and uninstalling are in `test/install-test.sh`.
+  rows adding up, colors in Dark and Light Mode, tab stops), and the week and Monday. Installing, moving in and uninstalling are in `test/install-test.sh`.
   The original 1.1 simulator (19 checks) was never saved.
 - Real-Mac confirmation: `vibe-toolkit` shows "on" once the hub reports
   `vibeToolkit.typing-nag.loaded = ok`.
