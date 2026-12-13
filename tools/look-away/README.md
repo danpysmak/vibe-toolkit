@@ -10,15 +10,17 @@ The same six lines as Look Away → How It Works in its menu:
 
 - Every 20 minutes, the screen fades for 20 seconds
 - Look out the window until the chime
-- Esc skips a break
+- Return skips a break
 - Waits for a pause in your typing
 - Waits while your camera is on
 - 5 minutes without touching the Mac counts as a break
 
 A few details: a thin line under the message shortens as the seconds pass. Clicks go through to
-your apps, and a menu you open shows on top. "Esc to skip" appears at the bottom once you touch
-the keyboard or mouse. A break waits at most a minute for a pause in your typing, and locking the
-screen counts as stepping away too.
+your apps, and a menu you open shows on top. "Return to skip" appears at the bottom once you touch
+the keyboard or mouse. It's Return rather than Esc because Esc cancels dictation (Wispr Flow and
+others), so skipping a break could throw away what you were saying. A break waits for a 4-second
+pause in your typing, long enough to think of the next word, but at most a minute, and locking
+the screen counts as stepping away too.
 
 ## Use
 

@@ -3,6 +3,10 @@
 To ship a new version: add a section at the top. The first `## ` heading is the version, and its
 bullets are what `vibe-toolkit install` and `update` print as "What's new". Write them for the user.
 
+## 1.2 — 2026-12-13
+- Return skips a break now, instead of Esc. Esc also cancels dictation in Wispr Flow (and most dictation apps), so skipping a break could throw away a long recording.
+- A break waits for a longer pause in your typing (4 seconds instead of 2), so stopping to think of the next word no longer brings one on.
+
 ## 1.1 — 2026-12-07
 - Choose how long a break lasts: Break Length in its menu (10, 15, 20, 30 or 60 seconds).
 - Choose how often breaks come: Break Every in its menu (15, 20, 30, 45 or 60 minutes). It counts from your last break, so switching from 20 to 30 minutes ten minutes in leaves 20 to go.

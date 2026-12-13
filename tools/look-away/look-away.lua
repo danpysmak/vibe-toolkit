@@ -40,7 +40,7 @@ local M = {}
 
 -- ---------- the look (NOTES.md, "The design") ----------
 local FADE_IN, FADE_OUT, FADE_SKIP, FADE_HINT = 2, 1, 0.4, 0.4  -- seconds
-local TYPING_PAUSE, MAX_WAIT = 2, 60  -- a due break waits for a 2 s pause in your typing, at most a minute
+local TYPING_PAUSE, MAX_WAIT = 4, 60  -- a due break waits for a 4 s pause in your typing, at most a minute
 local HORIZON, GAP = 220, 30          -- the horizon line's width, and its distance below the message (points)
 local LEVEL = hs.canvas.windowLevels.popUpMenu - 1  -- above the menu bar and Dock, below a menu you open
 local BEHAVIOR = { "canJoinAllSpaces", "stationary", "fullScreenAuxiliary" }  -- every Space, full-screen apps too
@@ -60,7 +60,7 @@ local function playChime() if chime then chime:stop(); chime:play() end end
 local brk  -- the break showing now: { parts = { {back, horizon, hint}, … }, shownAt, start, seconds, hinted }
 
 -- One display's dusk: the dimmed screen with the message (one canvas, drawn once), the horizon
--- line (its own small canvas, the only thing redrawn as it shortens) and "Esc to skip" (shown
+-- line (its own small canvas, the only thing redrawn as it shortens) and "Return to skip" (shown
 -- only if you touch the keyboard or mouse). Canvases have no mouse callback, so clicks go
 -- through to your apps.
 local function buildDusk(f, into)
@@ -90,7 +90,7 @@ local function buildDusk(f, into)
     frame = { x = 0, y = 0, w = HORIZON, h = 2 } }
 
   local hint = canvas({ x = f.x + (f.w - 200) / 2, y = f.y + f.h - 90, w = 200, h = 18 })
-  hint[1] = { type = "text", text = "Esc to skip", textSize = 13, textColor = white(0.34), textAlignment = "center",
+  hint[1] = { type = "text", text = "Return to skip", textSize = 13, textColor = white(0.34), textAlignment = "center",
     frame = { x = 0, y = 0, w = 200, h = 18 } }
   return { back = back, horizon = horizon, hint = hint }
 end
@@ -103,20 +103,24 @@ local function restartCycle()
   due, dueSince, waiting = since + cfg.every * 60, nil, nil
 end
 
+local function skipKeys(on)  -- Return is Look Away's only while a break shows
+  for _, h in ipairs(M.skipKeys) do if on then h:enable() else h:disable() end end
+end
+
 -- Ends the break: fades the dusk out, and chimes if you took the whole break.
 local function finish(taken)
   if not brk then return end
   local b = brk
   brk = nil
   if M.frameTimer then M.frameTimer:stop(); M.frameTimer = nil end
-  M.esc:disable()
+  skipKeys(false)
   local fade = taken and FADE_OUT or FADE_SKIP
   for _, c in ipairs(b.canvases) do pcall(c.delete, c, fade) end
   if taken and chimeOn then playChime() end
   restartCycle()
 end
 
--- 30 times a second while a break shows: shorten the horizon line, show "Esc to skip" once you
+-- 30 times a second while a break shows: shorten the horizon line, show "Return to skip" once you
 -- touch the keyboard or mouse, and end the break when its time is up.
 local function frame()
   local b = brk
@@ -146,12 +150,15 @@ local function startBreak()
   for _, p in ipairs(b.parts) do p.back:show(FADE_IN); p.horizon:show(FADE_IN) end
   brk = b
   waiting, dueSince = nil, nil
-  M.esc:enable()
+  skipKeys(true)
   M.frameTimer = hs.timer.doEvery(1 / 30, frame)
 end
 
--- Esc skips the break (only while one is showing: it's yours the rest of the time).
-M.esc = hs.hotkey.new({}, "escape", function() finish(false) end)
+-- Return skips the break (only while one is showing: it's yours the rest of the time), and so
+-- does the keypad's Enter. Not Esc: dictation apps (Wispr Flow) see every key before a hotkey
+-- does, and Esc cancels a recording you may be in the middle of.
+M.skipKeys = { hs.hotkey.new({}, "return", function() finish(false) end),
+  hs.hotkey.new({}, "padenter", function() finish(false) end) }
 
 -- ---------- when a break comes ----------
 local function cameraOn()
@@ -225,7 +232,7 @@ local function howItWorks()
   line(("Every %s, the screen fades for %s"):format(cfg.every == 1 and "minute" or count(cfg.every, "minute"),
     count(cfg.seconds, "second")))
   line(look .. (chimeOn and " until the chime" or " until the screen comes back"))
-  line("Esc skips a break")
+  line("Return skips a break")
   items[#items + 1] = { title = "-" }
   line("Waits for a pause in your typing")
   if cfg.waitForCamera then line("Waits while your camera is on") end
