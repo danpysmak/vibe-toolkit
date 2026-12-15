@@ -31,10 +31,11 @@ These rules come from the chats the tools were built in. Breaking them caused re
   hub, or its own menu bar icon) and an uninstall that removes everything and confirms that it did.
 - **One icon, the bag.** Every tool, app tools included, lives in the Vibe Toolkit menu; no tool
   adds its own menu bar icon unless the owner turns it on (only Typing Nag's count can be). Each
-  tool's submenu has Turn Off and Uninstall plus **that tool's own settings** as menu items; menus
-  don't have to look alike (2026-12-02). Actions used often go **right under the tool's row,
-  indented** (quick actions), not a submenu away. Only Typing Nag can pause (Pause for 1 Hour, a
-  quick action); no Pause All. The bag's dot means "something is paused", nothing else
+  tool's submenu has **that tool's own settings** as menu items, and at the bottom Turn Off right
+  above Uninstall (Turn Off is the rare, lasting choice, 2026-12-15); menus don't have to look
+  alike (2026-12-02). Actions used often go **right under the tool's row,
+  indented** (quick actions), not a submenu away. Only Typing Nag can pause (30 minutes, 1 hour or 3
+  hours atop its menu; its Default Pause ▸ is the quick action); no Pause All. The bag's dot means "something is paused", nothing else
   (2026-12-03). See `hub/NOTES.md`.
 - **Keep a reference copy of anything you replace or remove** (see `language-fix/reference/`).
   Move old things to the Trash rather than deleting them.
@@ -141,6 +142,8 @@ on uninstall), `password` (`yes` if it asks for one). The installed copy gets `v
 `refresh()` to redraw its icon/menu). It returns a table with `start()` and `stop()` (required;
 `stop` undoes everything `start` did) and optionally `status()` (grey line(s) atop its menu; a
 line can be `hs.styledtext` for columns or color, with its grey set too, like Typing Nag's table),
+`pause()` (a tool with `pause=yes` only: called instead of `stop()` while it's paused, to keep a
+quiet part going, like Typing Nag's counting; `stop()` still comes on Turn Off),
 `badge()` (text drawn next to its own icon, if it has one), `menu()` (its own items: put its
 settings here, saved in `hs.settings`, winning over the settings file) and `quick()` (actions
 used often, shown indented right under its row). Create watchers and

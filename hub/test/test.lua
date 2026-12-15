@@ -45,6 +45,7 @@ function M.status() if FAILSTATUS[ctx.id] then error("status broke") end return 
 function M.badge() return BADGE[ctx.id] end
 function M.menu() return { { title = ctx.id .. " option", fn = function() LOG[#LOG + 1] = ctx.id .. ":option" end } } end
 function M.quick() return QUICK[ctx.id] end
+if PAUSES and PAUSES[ctx.id] then function M.pause() LOG[#LOG + 1] = ctx.id .. ":pause" end end
 CONFIGS = CONFIGS or {}; CONFIGS[ctx.id] = ctx.config
 return M
 ]]
@@ -138,8 +139,36 @@ do
 
   -- submenus
   check("submenu: status first", items[1].menu[1].title == "alpha is fine" and items[1].menu[1].disabled)
-  check("submenu: Turn Off; Pause isn't repeated there", sim.find(items, "Alpha", "Turn Off") and not sim.find(items, "Alpha", "Pause"))
-  check("a tool that can't pause: Turn Off only", sim.find(items, "Gamma", "Turn Off") and not sim.find(items, "Gamma", "Pause"))
+  local function order(name) local o = {}; for _, it in ipairs(sim.find(menu(), name).menu) do o[#o + 1] = it.title end; return table.concat(o, " | ") end
+  check("submenu order, a tool that can pause: status, the pauses, its own items, Default Pause, its icon item, Turn Off right above Uninstall",
+    order("Alpha") == "alpha is fine | - | Pause for 30 Minutes | Pause for 1 Hour | Pause for 3 Hours | - | alpha option | Default Pause"
+      .. " | - | Show in Menu Bar | - | Turn Off | Uninstall Alpha… | Version 2.0", order("Alpha"))
+  check("submenu order, a tool that can't pause: no pauses, no Default Pause, Turn Off at the bottom too",
+    order("Gamma") == "gamma is fine | - | gamma option | - | Turn Off | Uninstall Gamma… | Version 2.0", order("Gamma"))
+  click("Alpha", "Pause for 30 Minutes")
+  check("Pause for 30 Minutes pauses for 30 minutes", store["vibeToolkit.alpha.pausedUntil"] == os.time() + 1800)
+  check("…and the submenu then has Resume Now instead of the pauses", order("Alpha"):find("alpha is fine | Paused until 10:30 | - | Resume Now | - | alpha option", 1, true)
+    and not sim.find(menu(), "Alpha", "Pause for"), order("Alpha"))
+  click("Alpha", "Resume Now")
+  click("Alpha", "Pause for 3 Hours")
+  check("Pause for 3 Hours pauses for 3 hours", store["vibeToolkit.alpha.pausedUntil"] == os.time() + 3 * 3600)
+  under("Alpha")[1].fn()
+  local dp = sim.find(menu(), "Alpha", "Default Pause")
+  check("Default Pause: 30 Minutes, 1 Hour (ticked), 3 Hours", dp and #dp.menu == 3 and dp.menu[1].title == "30 Minutes"
+    and dp.menu[2].title == "1 Hour" and dp.menu[2].checked == true and dp.menu[3].title == "3 Hours" and not dp.menu[3].checked)
+  click("Alpha", "Default Pause", "3 Hours")
+  check("choosing 3 Hours is saved and ticked", store["vibeToolkit.alpha.pauseFor"] == 180 and sim.find(menu(), "Alpha", "Default Pause", "3 Hours").checked)
+  check("…and becomes the quick action under the row", under("Alpha")[1].title == "Pause for 3 Hours", under("Alpha")[1].title)
+  under("Alpha")[1].fn()
+  check("…which pauses for 3 hours", store["vibeToolkit.alpha.pausedUntil"] == os.time() + 3 * 3600)
+  under("Alpha")[1].fn()
+  store["vibeToolkit.alpha.pauseFor"] = 45
+  check("a default that isn't one of the choices falls back to 1 hour", under("Alpha")[1].title == "Pause for 1 Hour")
+  store["vibeToolkit.alpha.pauseFor"] = nil
+  click("Gamma", "Turn Off")
+  check("a tool that's off: Turn On in the same place, right above Uninstall",
+    order("Gamma"):find("| Turn On | Uninstall Gamma… | Version 2.0", 1, true) ~= nil, order("Gamma"))
+  click("Gamma", "Turn On"); LOG = {}
   check("submenu: the tool's own items", sim.find(items, "Alpha", "alpha option") ~= nil)
   check("submenu: its own icon item (it has one), uninstall, version",
     sim.find(items, "Alpha", "Show in Menu Bar") and sim.find(items, "Alpha", "Uninstall Alpha…") and sim.find(items, "Alpha", "Version 2.0"))
@@ -231,6 +260,32 @@ do
   click("Alpha", "Show in Menu Bar")
   check("pinning adds an icon", #sim.live() == 2 and sim.live()[2].autosaveName == "vibe-toolkit.alpha")
   click("Alpha", "Show in Menu Bar")
+end
+
+-- ---------- 2b. a tool that keeps a quiet part going while paused: pause() ----------
+do
+  newHome()
+  PAUSES = { delta = true }
+  mktool("delta", "Delta", { pause = true })
+  mktool("epsilon", "Epsilon", { pause = true })  -- can pause, but has no pause()
+  boot()
+  under("Delta")[1].fn()
+  check("paused: a tool with pause() gets pause(), not stop()", logged("delta:pause") and not logged("delta:stop"))
+  check("…and its row says it's paused, like any other", row("Delta").title:find("Paused until", 1, true) ~= nil, row("Delta").title)
+  under("Epsilon")[1].fn()
+  check("…a tool without pause() still gets stop()", logged("epsilon:stop"))
+  boot()
+  check("reloaded during the pause: pause() again, not start()", logged("delta:pause") and not logged("delta:start"))
+  click("Delta", "Turn Off")
+  check("Turn Off while paused: stop()", logged("delta:stop"))
+  LOG = {}; click("Delta", "Turn On")
+  check("Turn On: start()", logged("delta:start"))
+  under("Delta")[1].fn(); LOG = {}
+  sim.advance(3600 + 10)
+  check("when the hour is up: start(), with no stop() in between", logged("delta:start") and not logged("delta:stop"))
+  click("Delta", "Turn Off"); boot()
+  check("turned off, then reloaded: none of them is called", not (logged("delta:pause") or logged("delta:stop") or logged("delta:start")))
+  PAUSES = nil
 end
 
 -- ---------- 3. one broken tool doesn't stop the others ----------
@@ -424,8 +479,10 @@ do
   check("real tools: Typing Nag's Pause for 1 Hour is right under its row", under("Typing Nag")[1].title == "Pause for 1 Hour")
   check("real tools: Language Fix can't pause", #under("Language Fix") == 0 and not sim.find(menu(), "Language Fix", "Pause"))
   under("Typing Nag")[1].fn()
-  sim.type(("x"):rep(100))
-  check("real tools: paused Typing Nag is quiet", #sim.alerts == 1 and sim.taps[1].on == false)
+  sim.type(("x"):rep(100)); sim.advance(5)
+  check("real tools: paused Typing Nag is quiet", #sim.alerts == 1)
+  check("real tools: …but still counts your typing for its table", sim.taps[1].on == true and store["typingNag.chars"] == 160,
+    store["typingNag.chars"])
   check("real tools: …and its icon is greyed without the count", kinds(sim.live()[2].icon) == "")
   click("Language Fix", "Turn Off")
   check("real tools: Language Fix off releases ⌘'", sim.hotkeys[1].on == false)
@@ -435,6 +492,11 @@ do
   under("Typing Nag")[1].fn(); click("Typing Nag", "Nag After", "40 Characters")
   sim.advance(5); sim.type(("x"):rep(40))
   check("real tools: Nag After 40 nags at 40 characters", #sim.alerts == 2 and store["typingNag.threshold"] == 40)
+  under("Typing Nag")[1].fn(); click("Typing Nag", "Turn Off")
+  local counted = store["typingNag.chars"]
+  sim.type(("x"):rep(50)); sim.advance(5)
+  check("real tools: Turn Off, even while paused, stops the counting too", sim.taps[1].on == false and store["typingNag.chars"] == counted)
+  click("Typing Nag", "Turn On")
   click("Typing Nag", "Show Count in Menu Bar")
   check("real tools: turned off again → only the bag", #sim.live() == 1)
 end

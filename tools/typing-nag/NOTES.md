@@ -45,7 +45,16 @@ never for short things like a few words, search queries or shortcuts.
   Since 1.5 the hub does this for every tool, and there's also Turn Off (the owner agreed to it
   on 2026-12-01). Since 1.7 Pause for 1 Hour is a quick action right under its row, and Typing
   Nag is the only tool that pauses (2026-12-03); the bag's dot shows it's paused. The `pauseFor`
-  setting went away with it.
+  setting went away with it. Since 1.10 (Vibe Toolkit 1.5, 2026-12-15) its menu has Pause for 30
+  Minutes / 1 Hour / 3 Hours where Turn Off was (Turn Off moved to the bottom, by Uninstall), and
+  Default Pause ▸ after Nag After picks the quick action (the hub's `vibeToolkit.typing-nag.pauseFor`).
+- **Paused, it still counts** (1.10, 2026-12-15). Pause for 1 Hour stops only the nagging: the
+  key watcher and the 5 s tick keep running for the Lost / Typing / Voice table (`pause()`, which
+  the hub calls instead of `stop()` since Vibe Toolkit 1.5). The owner asked for it: "the whole
+  point is how much you lost to typing in total, regardless of the circumstances". **Turn Off
+  still stops everything**, because a tool that says Off mustn't be watching the keyboard (the
+  toolkit's "nothing sits silently" rule); the owner was told, and can ask for Off to count too.
+  A burst typed while paused never nags: `start()` begins a fresh one.
 - **The daily count resets at local midnight** (1.1). Before, it only reset on the first nag of
   the new day. A 5 s tick and every menu open check the date.
 - **Icon:** the `music.mic` SF Symbol (handheld mic), rendered to cropped 4× PNGs
@@ -107,17 +116,19 @@ never for short things like a few words, search queries or shortcuts.
 
 ## Testing status
 
-- `lua tools/typing-nag/test/test.lua` (86 checks, on the strict stub): bursts and what ends
+- `lua tools/typing-nag/test/test.lua` (94 checks, on the strict stub): bursts and what ends
   them, escalation, voice and its fallback, sounds, ignored apps and synthetic keys, start/stop,
+  pause (counts without nagging, one tick, Turn Off while paused),
   the tick restarting a disabled key watcher, midnight, the count across reloads, settings,
   moving in a 1.1–1.4 pause, typing time (pauses, Backspace), the table (cells, short times,
   rows adding up, colors in Dark and Light Mode, tab stops), and the week and Monday. Installing, moving in and uninstalling are in `test/install-test.sh`.
   The original 1.1 simulator (19 checks) was never saved.
 - Real-Mac confirmation: `vibe-toolkit` shows "on" once the hub reports
   `vibeToolkit.typing-nag.loaded = ok`.
-- 1.5 runs on the Conductor Mac (2026-12-02); 1.6 hasn't run on a Mac yet. The 1.9 table is
-  tested only on the stub: how the columns line up, whether the yellow shows on a greyed-out
-  line, and whether the numbers feel right all need a real Mac.
+- 1.5 runs on the Conductor Mac (2026-12-02); 1.6 hasn't run on a Mac yet. The 1.9 table was
+  seen on the owner's Mac in Light Mode (a screenshot, 2026-12-13): the columns line up, Lost is
+  gold on the greyed-out rows, and the grey matches the nag count. Not seen yet: Dark Mode's
+  yellow. 1.10's counting while paused is tested only on the stub.
 
 ## Ideas proposed but not built (2026-10)
 

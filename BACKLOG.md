@@ -11,11 +11,17 @@ fix and get an OK before building it.
   way to check. 1.1 adds Break Every ▸ and Break Length ▸ (try a 10-second break). 1.2 skips
   with Return instead of Esc: start a Wispr Flow recording, Take a Break Now, press Return, and
   the break should end with the recording still going.
-- [ ] **See Typing Nag 1.9's time table on a real Mac** (with Vibe Toolkit 1.4). It's tested only
-  on the stub. Do the columns line up and fit snugly (tab stops in `typing-nag.lua`), is Lost
-  yellow on the greyed-out line in Dark and Light Mode, does the grey match "12 nags today", and
-  after a few days: do the numbers feel believable, is 900 characters a minute by voice
-  (`speakRate`) about right for Wispr Flow?
+- [ ] **Typing Nag's time table on a real Mac.** Seen in Light Mode (owner's screenshot,
+  2026-12-13): columns line up, Lost is gold, the grey matches. Still to see: Lost in Dark Mode,
+  and 1.10's counting while paused (pause it, type, the table keeps growing), and Vibe Toolkit
+  1.5's menus: Turn Off at the bottom of every tool's menu, Typing Nag's three pauses and Default
+  Pause ▸.
+- [ ] **Is Typing Nag's Voice estimate realistic?** (owner, 2026-12-13: "not exactly convinced
+  the difference is that big"). Typing counts every gap up to 4 s, so thinking pauses are in it;
+  Voice is the text at 900 characters a minute (~150 words, a conversational pace that includes
+  natural pauses). The owner says they dictate in a natural flow with few pauses. Proposed, not
+  decided: set `speakRate` from Wispr Flow's own words-per-minute figure, and/or record how much
+  of Typing is key presses vs. 1–4 s pauses for a few days before changing the formula.
 
 ## Open bugs
 

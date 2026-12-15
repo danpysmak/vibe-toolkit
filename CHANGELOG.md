@@ -4,6 +4,11 @@ Vibe Toolkit itself: the hub (its menu bar icon) and the `vibe-toolkit` command.
 own `CHANGELOG.md` in `tools/<tool>/`. To ship a new version, add a section at the top: the first
 `## ` heading is the version, and its bullets are what the installer prints as "What's new".
 
+## 1.5 — 2026-12-15
+- Turn Off (or Turn On) is now at the bottom of each tool's menu, right above Uninstall: it's the rare, lasting choice, not an everyday one.
+- A paused tool can keep doing its quiet part: paused Typing Nag doesn't nag, but still counts your typing for its table.
+- "What's new" no longer comes out empty when a tool goes from 1.1 to 1.10 (it took 1.10 for 1.1).
+
 ## 1.4 — 2026-12-13
 - A tool's menu can now show lines with columns and color. Typing Nag 1.9 uses it for its Lost / Typing / Voice table.
 

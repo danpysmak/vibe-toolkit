@@ -11,7 +11,8 @@
 local VERSION = "__VERSION__"
 local ROOT = hs.configdir .. "/vibe-toolkit"
 local KEY = "vibeToolkit."
-local PAUSE = 60 * 60  -- "Pause for 1 Hour"
+local PAUSES = { 30, 60, 180 }  -- minutes: Pause for 30 Minutes, 1 Hour, 3 Hours
+local DEFAULT_PAUSE = 60         -- the quick action under the row, until you choose another
 local AX_PANE = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
 local OWN_HAMMERSPOON = hs.configdir .. "/.vibe-toolkit-installed-hammerspoon"
 
@@ -134,19 +135,24 @@ local function setError(t, msg)
   hs.settings.set(KEY .. t.id .. ".loaded", "error: " .. msg)
 end
 
--- Starts or stops a tool so it matches its state. An app tool is left alone until it has said
--- what state it's in (so a reload never overrides what you chose in the app itself).
+-- Starts or stops a tool so it matches its state. A tool that pauses can keep a quiet part going
+-- while it's paused (Typing Nag keeps counting your typing): if it has pause(), that's called
+-- instead of stop() when it's paused, also at load during a pause, and stop() still comes when
+-- it's turned off, paused or not. An app tool is left alone until it has said what state it's in
+-- (so a reload never overrides what you chose in the app itself).
 local function apply(t)
   if not t.mod then return end
   if t.app and not t.app.info then return end
-  local want = stateOf(t) == "on"
-  if want == t.running then return end
-  local ok, err = pcall(want and t.mod.start or t.mod.stop)
+  local st = stateOf(t)
+  local want = st == "on"
+  local quiet = st == "paused" and type(t.mod.pause) == "function"
+  if want == t.running and quiet == (t.quiet or false) then return end
+  local ok, err = pcall(want and t.mod.start or quiet and t.mod.pause or t.mod.stop)
   if ok then
-    t.running = want
+    t.running, t.quiet = want, quiet
   else
-    t.running = false
-    setError(t, (want and "couldn't start: " or "couldn't stop: ") .. tostring(err))
+    t.running, t.quiet = false, false
+    setError(t, (want and "couldn't start: " or quiet and "couldn't pause: " or "couldn't stop: ") .. tostring(err))
   end
 end
 
@@ -312,7 +318,19 @@ local function setPause(t, untilTime)
   else hs.settings.clear(KEY .. t.id .. ".pausedUntil") end
   apply(t)
 end
-local function pause(t) setPause(t, os.time() + PAUSE); refresh() end
+-- A tool that can pause has Pause for 30 Minutes / 1 Hour / 3 Hours atop its menu, and one of
+-- them (Default Pause ▸, 1 hour unless you choose another) as its quick action.
+local function pauseLabel(m)  -- "30 Minutes", "1 Hour", "3 Hours"
+  if m % 60 ~= 0 then return m .. " Minutes" end
+  local h = math.floor(m / 60)
+  return h .. (h == 1 and " Hour" or " Hours")
+end
+local function defaultPause(t)
+  local m = hs.settings.get(KEY .. t.id .. ".pauseFor")
+  for _, p in ipairs(PAUSES) do if p == m then return m end end
+  return DEFAULT_PAUSE
+end
+local function pause(t, minutes) setPause(t, os.time() + (minutes or defaultPause(t)) * 60); refresh() end
 local function resume(t) setPause(t, nil); refresh() end
 local function turnOff(t)
   hs.settings.set(KEY .. t.id .. ".off", true)
@@ -398,7 +416,7 @@ local function safely(build, ...)
   return fallbackItems(items)
 end
 
--- The actions you reach for often, shown right under the tool's row: Pause for 1 Hour (or Resume
+-- The actions you reach for often, shown right under the tool's row: its default pause (or Resume
 -- Now) for a tool that can pause, and any the tool offers itself (quick()).
 local function quickItems(t)
   local st = stateOf(t)
@@ -406,14 +424,17 @@ local function quickItems(t)
   local items = {}
   if pausable(t) then
     if st == "paused" then items[#items + 1] = { title = "Resume Now", fn = function() resume(t) end }
-    else items[#items + 1] = { title = "Pause for 1 Hour", fn = function() pause(t) end } end
+    else items[#items + 1] = { title = "Pause for " .. pauseLabel(defaultPause(t)), fn = function() pause(t) end } end
   end
   for _, it in ipairs(clean(call(t, "quick"))) do items[#items + 1] = it end
   return items
 end
 
--- One tool's menu: what it's doing, Turn Off, its own settings, and Uninstall. In the Vibe Toolkit
--- menu its quick actions are already under its row; on its own icon (if it has one) they're here.
+-- One tool's menu, top to bottom: what it's doing; the pauses (a tool that can pause); its own
+-- settings (then Default Pause ▸); Show in Menu Bar (if it has one); Turn Off right above
+-- Uninstall, because turning a tool off is the rare, lasting choice (owner, 2026-12-15); Version.
+-- The tool's own quick actions are under its row in the Vibe Toolkit menu, and here on its own
+-- icon's menu (if it has one).
 local function toolItems(t, inHub)
   local items = {}
   local function info(s) items[#items + 1] = { title = s, disabled = true } end
@@ -437,13 +458,21 @@ local function toolItems(t, inHub)
     elseif st == "off" then info("Off") end
     if t.configError then info("Your settings file has an error, so the defaults apply") end
     sep()
-    if not inHub then for _, it in ipairs(quickItems(t)) do items[#items + 1] = it end end
-    if st == "off" then item("Turn On", function() turnOn(t) end)
-    else item("Turn Off", function() turnOff(t) end) end
-    local own = clean(call(t, "menu"))
-    if #own > 0 then
-      sep()
-      for _, it in ipairs(own) do items[#items + 1] = it end
+    if pausable(t) and st == "paused" then item("Resume Now", function() resume(t) end)
+    elseif pausable(t) and st == "on" then
+      for _, m in ipairs(PAUSES) do item("Pause for " .. pauseLabel(m), function() pause(t, m) end) end
+    end
+    if not inHub then for _, it in ipairs(clean(call(t, "quick"))) do items[#items + 1] = it end end
+    sep()
+    for _, it in ipairs(clean(call(t, "menu"))) do items[#items + 1] = it end
+    if pausable(t) then
+      local choices = {}
+      for _, m in ipairs(PAUSES) do
+        choices[#choices + 1] = { title = pauseLabel(m), checked = defaultPause(t) == m, fn = function()
+          hs.settings.set(KEY .. t.id .. ".pauseFor", m)
+        end }
+      end
+      item("Default Pause", nil, { menu = choices })
     end
   end
   if t.conf.pin then
@@ -453,6 +482,8 @@ local function toolItems(t, inHub)
     end, { checked = pinned(t) })
   end
   sep()
+  if st == "off" then item("Turn On", function() turnOn(t) end)
+  elseif st ~= "error" then item("Turn Off", function() turnOff(t) end) end
   item("Uninstall " .. t.name .. "…", function() uninstall(t) end)
   info("Version " .. t.version)
   return items

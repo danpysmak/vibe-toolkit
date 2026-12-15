@@ -37,18 +37,35 @@ Raycast as the control surface (another app; Raycast can't run the tools).
 - **Only Typing Nag pauses** (2026-12-03; `pause=yes` in `tool.conf`). The other tools have just
   Turn Off / Turn On. Pause All and Resume All are gone. (1.0–1.1 gave every tool a pause; a pause
   left on a tool that can't pause any more is cleared at load.)
+- **Paused isn't off** (1.5, 2026-12-15): a tool can keep a quiet part going while it's paused.
+  If it has `pause()`, the hub calls that instead of `stop()` when it's paused (also at load
+  during a pause), and `stop()` when it's turned off, paused or not. Typing Nag uses it to keep
+  counting your typing for its table while it doesn't nag (owner: "the whole point is how much
+  you lost to typing in total, regardless of the circumstances"). Turn Off still stops
+  everything: a tool that says Off doesn't watch anything. A paused tool is never unseen: its row
+  says "Paused until …" and the bag has the dot.
 - **Quick actions sit right under their tool's row, indented** (2026-12-03): things used often
-  are one click away, not in the submenu. Typing Nag's Pause for 1 Hour / Resume Now is one; a
+  are one click away, not in the submenu. Typing Nag's default pause / Resume Now is one; a
   tool can add its own with `quick()`. They're plain items with `indent = 1` and a blank image the
-  size of a row icon, so their text starts under the tool's name and steps one level in. They
-  aren't repeated in the submenu, but they are in a tool's own icon's menu (no list there).
-- **The bag's dot means "something is paused"** (2026-12-03): temporarily off, coming back by
+  size of a row icon, so their text starts under the tool's name and steps one level in. A
+  tool's own `quick()` items aren't repeated in the submenu, but they are in its own icon's menu
+  (no list there).
+- **Three pause lengths, one default** (1.5, 2026-12-15): a tool that can pause has Pause for 30
+  Minutes / 1 Hour / 3 Hours at the top of its menu (Resume Now while paused, nothing while off),
+  and Default Pause ▸ after its own items picks which one is its quick action (1 hour unless you
+  choose; saved as `vibeToolkit.<id>.pauseFor`, in minutes; anything else falls back to 1 hour).
+  Still never an open-ended pause: the owner didn't want one they'd forget about.
+- **The bag's dot means "something is paused"** (2026-12-03): temporarily quiet, coming back by
   itself. A tool you turned off doesn't change the icon (the owner keeps Telegram Mic Fix off on
   a Mac without the JOUNIVO), and neither does a tool that didn't load (its row says so). Greyed
   out = nothing at all is running.
 - **Each tool's menu fits that tool** (owner, 2026-12-02: menus don't need to be identical). What
-  every tool has: status line(s), Turn Off (or Turn On), Uninstall <Tool>…, Version. In between, its own settings as menu items (Typing Nag: Sound, Voice Escalation, Nag
-  After; Language Fix: Switch Keyboard Language Too; Telegram Mic Fix: Show Log). The generic
+  every tool has: status line(s) at the top, and at the bottom Turn Off (or Turn On), Uninstall
+  <Tool>…, Version. In between, its own settings as menu items (Typing Nag: Sound, Voice
+  Escalation, Nag After; Language Fix: Switch Keyboard Language Too; Telegram Mic Fix: Show Log).
+- **Turn Off sits at the bottom, right above Uninstall** (owner, 2026-12-15): turning a tool off
+  is the rare, lasting choice, so it goes next to the other lasting one, not at the top where
+  everyday actions are. Turn On takes the same place while a tool is off. The generic
   "Edit Settings…" (which opened a Lua file) is gone; the files still work for rare options.
 - **A status line can be styled text** (1.4, for Typing Nag's Lost / Typing / Voice table):
   `hs.styledtext` is passed through to the menu as it is (detected with

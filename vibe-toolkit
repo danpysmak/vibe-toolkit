@@ -180,8 +180,9 @@ hs_start_and_wait() {
 
 # What's new between two versions: every CHANGELOG section above the old version's.
 whats_new() {  # whats_new <CHANGELOG.md> <old version>
+  # Versions are compared as text: as numbers, awk takes 1.10 for 1.1.
   awk -v old="$2" '
-    /^## / { if ($2 == old) exit; n++; ver[n] = $2; count[n] = 0; next }
+    /^## / { if (($2 "") == (old "")) exit; n++; ver[n] = $2; count[n] = 0; next }
     n && /^- / { sub(/^- /, ""); count[n]++; line[n, count[n]] = $0 }
     END {
       for (i = 1; i <= n; i++) {

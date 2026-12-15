@@ -120,6 +120,31 @@ do
   check("stopped: the tick doesn't restart it", sim.taps[1].on == false)
 end
 
+-- ---------- 4b. paused (the hub's Pause for 1 Hour): no nags, but the typing still counts ----------
+do
+  local function ticks() local n = 0; for _, t in ipairs(sim.timers) do if t.on and t.interval == 5 then n = n + 1 end end; return n end
+  local M = load()
+  M.pause()
+  sim.type(chars(200)); sim.advance(5)
+  check("paused: no nags", #sim.alerts == 0 and #sim.played == 0)
+  check("…but the typing counts, and the tick saves it", store["typingNag.chars"] == 200 and sim.taps[1].on == true, store["typingNag.chars"])
+  sim.type(chars(59)); M.start(); sim.type("x")
+  check("back on: a fresh burst (what you typed while paused never nags)", #sim.alerts == 0)
+  sim.type(chars(59))
+  check("…then it nags as usual", #sim.alerts == 1)
+  check("…with one 5 s tick, not two", ticks() == 1, ticks())
+  M.pause(); sim.type(chars(100)); M.stop()
+  local counted = store["typingNag.chars"]
+  check("Turn Off while paused saves the count", counted == 200 + 60 + 59 + 100, counted)
+  sim.type(chars(100)); sim.advance(10)
+  check("…and stops the counting", store["typingNag.chars"] == counted and sim.taps[1].on == false and ticks() == 0)
+
+  M = load({ start = false })  -- loaded during a pause (after a reload)
+  M.pause()
+  sim.type(chars(100)); sim.advance(5)
+  check("paused from the start: counts, doesn't nag", store["typingNag.chars"] == 100 and #sim.alerts == 0)
+end
+
 -- ---------- 5. today's count ----------
 do
   local M = load()
