@@ -13,7 +13,9 @@ fix and get an OK before building it.
   the break should end with the recording still going.
 - [ ] **Typing Nag's time table on a real Mac.** Seen in Light Mode (owner's screenshot,
   2026-12-13): columns line up, Lost is gold, the grey matches. Still to see: Lost in Dark Mode,
-  and 1.10's counting while paused (Pause for 1 Hour, type, the table keeps growing).
+  and 1.10's counting while paused (pause it, type, the table keeps growing), and Vibe Toolkit
+  1.5's menus: Turn Off at the bottom of every tool's menu, Typing Nag's three pauses and Default
+  Pause ▸.
 - [ ] **Is Typing Nag's Voice estimate realistic?** (owner, 2026-12-13: "not exactly convinced
   the difference is that big"). Typing counts every gap up to 4 s, so thinking pauses are in it;
   Voice is the text at 900 characters a minute (~150 words, a conversational pace that includes

@@ -31,10 +31,11 @@ These rules come from the chats the tools were built in. Breaking them caused re
   hub, or its own menu bar icon) and an uninstall that removes everything and confirms that it did.
 - **One icon, the bag.** Every tool, app tools included, lives in the Vibe Toolkit menu; no tool
   adds its own menu bar icon unless the owner turns it on (only Typing Nag's count can be). Each
-  tool's submenu has Turn Off and Uninstall plus **that tool's own settings** as menu items; menus
-  don't have to look alike (2026-12-02). Actions used often go **right under the tool's row,
-  indented** (quick actions), not a submenu away. Only Typing Nag can pause (Pause for 1 Hour, a
-  quick action); no Pause All. The bag's dot means "something is paused", nothing else
+  tool's submenu has **that tool's own settings** as menu items, and at the bottom Turn Off right
+  above Uninstall (Turn Off is the rare, lasting choice, 2026-12-15); menus don't have to look
+  alike (2026-12-02). Actions used often go **right under the tool's row,
+  indented** (quick actions), not a submenu away. Only Typing Nag can pause (30 minutes, 1 hour or 3
+  hours atop its menu; its Default Pause ▸ is the quick action); no Pause All. The bag's dot means "something is paused", nothing else
   (2026-12-03). See `hub/NOTES.md`.
 - **Keep a reference copy of anything you replace or remove** (see `language-fix/reference/`).
   Move old things to the Trash rather than deleting them.

@@ -29,12 +29,12 @@ Vibe Toolkit menu bar icon → Look Away:
 | Item | What it does |
 |---|---|
 | *Next break in 12 min* | when the next break comes, or why it's waiting |
-| Turn Off | no breaks until you choose Turn On |
 | Take a Break Now | a break right away: to try it, or when your eyes feel tired |
 | Break Every ▸ | time between breaks: 15, 20, 30, 45 or 60 minutes, counted from your last break |
 | Break Length ▸ | how long a break lasts: 10, 15, 20, 30 or 60 seconds, from the next break on |
 | Chime When Done | the chime at the end of a break (on by default); checking it plays it |
 | How It Works ▸ | the six lines above, with your own settings' numbers |
+| Turn Off | no breaks until you choose Turn On |
 | Uninstall Look Away… | removes it and its settings, and checks that they're gone |
 
 ## Settings

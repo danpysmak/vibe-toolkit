@@ -274,7 +274,7 @@ end
 
 function M.start() nagging = true; quiet(); watch() end
 
--- Paused (Pause for 1 Hour): no nags, but the typing still counts.
+-- Paused (Pause for 30 Minutes / 1 Hour / 3 Hours): no nags, but the typing still counts.
 function M.pause() nagging = false; quiet(); watch() end
 
 function M.stop()

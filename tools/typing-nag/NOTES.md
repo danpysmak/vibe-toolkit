@@ -45,7 +45,9 @@ never for short things like a few words, search queries or shortcuts.
   Since 1.5 the hub does this for every tool, and there's also Turn Off (the owner agreed to it
   on 2026-12-01). Since 1.7 Pause for 1 Hour is a quick action right under its row, and Typing
   Nag is the only tool that pauses (2026-12-03); the bag's dot shows it's paused. The `pauseFor`
-  setting went away with it.
+  setting went away with it. Since 1.10 (Vibe Toolkit 1.5, 2026-12-15) its menu has Pause for 30
+  Minutes / 1 Hour / 3 Hours where Turn Off was (Turn Off moved to the bottom, by Uninstall), and
+  Default Pause ▸ after Nag After picks the quick action (the hub's `vibeToolkit.typing-nag.pauseFor`).
 - **Paused, it still counts** (1.10, 2026-12-15). Pause for 1 Hour stops only the nagging: the
   key watcher and the 5 s tick keep running for the Lost / Typing / Voice table (`pause()`, which
   the hub calls instead of `stop()` since Vibe Toolkit 1.5). The owner asked for it: "the whole

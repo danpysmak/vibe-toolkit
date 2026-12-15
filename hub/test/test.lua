@@ -139,8 +139,36 @@ do
 
   -- submenus
   check("submenu: status first", items[1].menu[1].title == "alpha is fine" and items[1].menu[1].disabled)
-  check("submenu: Turn Off; Pause isn't repeated there", sim.find(items, "Alpha", "Turn Off") and not sim.find(items, "Alpha", "Pause"))
-  check("a tool that can't pause: Turn Off only", sim.find(items, "Gamma", "Turn Off") and not sim.find(items, "Gamma", "Pause"))
+  local function order(name) local o = {}; for _, it in ipairs(sim.find(menu(), name).menu) do o[#o + 1] = it.title end; return table.concat(o, " | ") end
+  check("submenu order, a tool that can pause: status, the pauses, its own items, Default Pause, its icon item, Turn Off right above Uninstall",
+    order("Alpha") == "alpha is fine | - | Pause for 30 Minutes | Pause for 1 Hour | Pause for 3 Hours | - | alpha option | Default Pause"
+      .. " | - | Show in Menu Bar | - | Turn Off | Uninstall Alpha… | Version 2.0", order("Alpha"))
+  check("submenu order, a tool that can't pause: no pauses, no Default Pause, Turn Off at the bottom too",
+    order("Gamma") == "gamma is fine | - | gamma option | - | Turn Off | Uninstall Gamma… | Version 2.0", order("Gamma"))
+  click("Alpha", "Pause for 30 Minutes")
+  check("Pause for 30 Minutes pauses for 30 minutes", store["vibeToolkit.alpha.pausedUntil"] == os.time() + 1800)
+  check("…and the submenu then has Resume Now instead of the pauses", order("Alpha"):find("alpha is fine | Paused until 10:30 | - | Resume Now | - | alpha option", 1, true)
+    and not sim.find(menu(), "Alpha", "Pause for"), order("Alpha"))
+  click("Alpha", "Resume Now")
+  click("Alpha", "Pause for 3 Hours")
+  check("Pause for 3 Hours pauses for 3 hours", store["vibeToolkit.alpha.pausedUntil"] == os.time() + 3 * 3600)
+  under("Alpha")[1].fn()
+  local dp = sim.find(menu(), "Alpha", "Default Pause")
+  check("Default Pause: 30 Minutes, 1 Hour (ticked), 3 Hours", dp and #dp.menu == 3 and dp.menu[1].title == "30 Minutes"
+    and dp.menu[2].title == "1 Hour" and dp.menu[2].checked == true and dp.menu[3].title == "3 Hours" and not dp.menu[3].checked)
+  click("Alpha", "Default Pause", "3 Hours")
+  check("choosing 3 Hours is saved and ticked", store["vibeToolkit.alpha.pauseFor"] == 180 and sim.find(menu(), "Alpha", "Default Pause", "3 Hours").checked)
+  check("…and becomes the quick action under the row", under("Alpha")[1].title == "Pause for 3 Hours", under("Alpha")[1].title)
+  under("Alpha")[1].fn()
+  check("…which pauses for 3 hours", store["vibeToolkit.alpha.pausedUntil"] == os.time() + 3 * 3600)
+  under("Alpha")[1].fn()
+  store["vibeToolkit.alpha.pauseFor"] = 45
+  check("a default that isn't one of the choices falls back to 1 hour", under("Alpha")[1].title == "Pause for 1 Hour")
+  store["vibeToolkit.alpha.pauseFor"] = nil
+  click("Gamma", "Turn Off")
+  check("a tool that's off: Turn On in the same place, right above Uninstall",
+    order("Gamma"):find("| Turn On | Uninstall Gamma… | Version 2.0", 1, true) ~= nil, order("Gamma"))
+  click("Gamma", "Turn On"); LOG = {}
   check("submenu: the tool's own items", sim.find(items, "Alpha", "alpha option") ~= nil)
   check("submenu: its own icon item (it has one), uninstall, version",
     sim.find(items, "Alpha", "Show in Menu Bar") and sim.find(items, "Alpha", "Uninstall Alpha…") and sim.find(items, "Alpha", "Version 2.0"))

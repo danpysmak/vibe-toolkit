@@ -27,17 +27,18 @@ Vibe Toolkit icon → Typing Nag:
 |---|---|
 | *N nags today* | today's count; starts over at midnight |
 | *Lost · Typing · Voice* table | for today and this week (since Monday): how long you typed, how long saying it would have taken, and the difference, Lost, in yellow (see below). Shown once you've typed for a minute this week |
-| Pause for 1 Hour | right under Typing Nag in the Vibe Toolkit menu: no nags for an hour (your typing still counts for the table), then back on by itself (also across restarts); Resume Now while paused |
-| Turn Off | quiet until you choose Turn On |
+| Pause for 30 Minutes / 1 Hour / 3 Hours | no nags for that long (your typing still counts for the table), then back on by itself (also across restarts); Resume Now while paused |
 | Sound ▸ | pick a sound (plays on select), Random from the Pack, or any macOS sound |
 | Voice Escalation | robot voice from the 2nd nag in one burst; uncheck to silence |
 | Nag After ▸ | how many characters before the first nag: 40, 60 (default), 80 or 120 |
+| Default Pause ▸ | which pause sits right under Typing Nag in the Vibe Toolkit menu, one click away: 30 Minutes, 1 Hour (default) or 3 Hours |
 | Show Count in Menu Bar | its own mic icon with today's count, next to the Vibe Toolkit bag (off by default) |
+| Turn Off | quiet, and not counting, until you choose Turn On |
 | Uninstall Typing Nag… | removes it and its settings, and checks that they're gone |
 
 ## Settings
 
-Sound, voice and Nag After are in its menu. Everything else is in
+Sound, voice, Nag After and Default Pause are in its menu. Everything else is in
 `~/.hammerspoon/vibe-toolkit/config/typing-nag.lua` (or ask Claude to change it). Saving the file
 applies it right away, and updates never touch it. It overrides any option from the `cfg` block at
 the top of `typing-nag.lua`: threshold (60 chars), repeat interval, idle reset (4 s), voice
@@ -82,7 +83,7 @@ or other apps (synthetic keystrokes) is ignored.
   Change it with `speakRate` in your settings file.
 - **Lost** is Typing minus Voice, in yellow, worked out from the minutes shown so each row adds
   up. Today starts over at midnight, the week on Monday.
-- **Paused, it still counts:** Pause for 1 Hour stops only the nagging. **Turned off**, it
+- **Paused, it still counts:** a pause stops only the nagging. **Turned off**, it
   doesn't watch the keyboard at all, so nothing is counted.
 
 ## Troubleshooting
