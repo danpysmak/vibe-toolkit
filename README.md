@@ -18,7 +18,7 @@ line: it moves them in, keeping your settings.
 
 | Tool | What it fixes | How it works | Version |
 |---|---|---|---|
-| [**Typing Nag**](tools/typing-nag/) | I hand-type long sentences instead of dictating | Plays a sound (a club bonk by default) once you hand-type 60+ characters in one go. Short text never triggers it. Its menu has a small table of the time typing cost you today and this week, next to what saying it would have taken. | 1.9 |
+| [**Typing Nag**](tools/typing-nag/) | I hand-type long sentences instead of dictating | Plays a sound (a club bonk by default) once you hand-type 60+ characters in one go. Short text never triggers it. Its menu has a small table of the time typing cost you today and this week, next to what saying it would have taken. | 1.10 |
 | [**Language Fix**](tools/language-fix/) | Text typed with the keyboard set to the wrong language (`ghbdtn` instead of `привет`) | Select the text and press **⌘'**. It's retyped in the other language (English ⇄ Russian), and the keyboard switches to it too. | 1.2 |
 | [**Telegram Mic Fix**](tools/telegram-mic-fix/) | Telegram voice messages recorded with the JOUNIVO USB mic sound like Donald Duck | While Telegram is the active app, it routes the mic through a virtual 48 kHz mic. Nothing changes in any other app. | 1.5 |
 | [**Look Away**](tools/look-away/) | Staring at the screen for hours (the 20-20-20 rule: every 20 minutes, look 20 feet away for 20 seconds) | Every 20 minutes the screen fades to dusk for 20 seconds with one line, "Look out the window", and a soft chime says when it's over. It waits until you pause typing, skips video calls, and stepping away counts as a break. You choose how often and how long in its menu. | 1.1 |
@@ -64,7 +64,8 @@ One icon, a duffle bag, holds every tool:
 ```
 
 Things you use often sit right under their tool, one click away: Typing Nag's **Pause for 1
-Hour** (it reads **Resume Now** while paused, and Typing Nag comes back by itself after an hour).
+Hour** (it reads **Resume Now** while paused, and Typing Nag comes back by itself after an hour;
+while paused it doesn't nag, but still counts your typing for its table).
 Only Typing Nag pauses; the other tools have **Turn Off** in their own menu. Hover a tool for the
 rest: what it's doing, Turn Off, **that tool's own settings**, and Uninstall:
 
@@ -80,7 +81,7 @@ rest: what it's doing, Turn Off, **that tool's own settings**, and Uninstall:
    Nag After ▸ (40/60/80/120)
    Show Count in Menu Bar
    Uninstall Typing Nag…
-   Version 1.9
+   Version 1.10
 
  Look Away ▸
    Next break in 12 min
@@ -100,7 +101,7 @@ rest: what it's doing, Turn Off, **that tool's own settings**, and Uninstall:
 - Rarely changed options (Typing Nag's messages, apps to ignore, Language Fix's shortcut) live in
   each tool's settings file in `~/.hammerspoon/vibe-toolkit/config/`; saving it applies it. Or
   just ask Claude to change them.
-- A **dot** on the bag means something is paused: temporarily off, and coming back by itself. A
+- A **dot** on the bag means something is paused: temporarily quiet, and coming back by itself. A
   tool you've turned off (say, Telegram Mic Fix on a Mac without the JOUNIVO) doesn't change the
   icon. **Greyed out** means nothing at all is running.
 - A tool that fails to load says so in its row, with the reason. The other tools keep working.

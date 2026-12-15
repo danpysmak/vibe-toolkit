@@ -37,6 +37,7 @@ if type(hs.settings.get(KEY .. "threshold")) == "number" then cfg.threshold = hs
 local SOUNDS_DIR = ctx.dir .. "/sounds/"
 local M = {}
 local count, lastKey, nextNag, burstNags = 0, 0, cfg.threshold, 0
+local nagging = false  -- on: count and nag. Paused: count only (the hub calls pause()).
 
 local ignore = {}
 for _, id in ipairs(cfg.ignoreApps) do ignore[id] = true end
@@ -241,7 +242,7 @@ M.tap = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, function(e)
   -- Typing time counts every key, Backspace too (fixing typos is part of typing); the burst
   -- and the characters count only printable ones.
   addTyping(now, deleting and 0 or 1)
-  if deleting then return false end
+  if deleting or not nagging then return false end
 
   count = count + 1
   if count >= nextNag then
@@ -252,25 +253,36 @@ M.tap = hs.eventtap.new({ hs.eventtap.event.types.keyDown }, function(e)
 end)
 
 -- ---------- what the hub calls ----------
-function M.start()
-  reset()
+-- The key watcher and the 5 s tick run while Typing Nag is on or paused: the table counts all
+-- your typing, paused or not. Only Turn Off stops them.
+local function watch()
   M.tap:start()
-  -- Every 5 s: restart the key watcher if macOS disabled it (it does that to slow watchers), and
-  -- start a new day's count after midnight.
-  M.tick = hs.timer.doEvery(5, function()
-    if not M.tap:isEnabled() then M.tap:start() end
-    rollDay()
-    if typedDirty then saveTyped() end
-  end)
+  -- Every 5 s: restart the key watcher if macOS disabled it (it does that to slow watchers),
+  -- start a new day's count after midnight, and save the typing totals.
+  if not M.tick then
+    M.tick = hs.timer.doEvery(5, function()
+      if not M.tap:isEnabled() then M.tap:start() end
+      rollDay()
+      if typedDirty then saveTyped() end
+    end)
+  end
+end
+local function quiet()
+  if M.voiceTimer then M.voiceTimer:stop(); M.voiceTimer = nil end
+  reset()
 end
 
+function M.start() nagging = true; quiet(); watch() end
+
+-- Paused (Pause for 1 Hour): no nags, but the typing still counts.
+function M.pause() nagging = false; quiet(); watch() end
+
 function M.stop()
+  nagging = false; quiet()
   M.tap:stop()
   if M.tick then M.tick:stop(); M.tick = nil end
-  if M.voiceTimer then M.voiceTimer:stop(); M.voiceTimer = nil end
   if typedDirty then saveTyped() end
   lastTyped = nil
-  reset()
 end
 
 -- Grey lines atop its menu: today's count, then the table (today, and this week since Monday)

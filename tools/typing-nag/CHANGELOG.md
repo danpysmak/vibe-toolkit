@@ -3,6 +3,9 @@
 To ship a new version: add a section at the top. The first `## ` heading is the version, and its
 bullets are what `vibe-toolkit install` and `update` print as "What's new". Write them for the user.
 
+## 1.10 — 2026-12-15
+- While Typing Nag is paused (Pause for 1 Hour), it keeps counting your typing for the Lost / Typing / Voice table: only the nagging stops. Turn Off still stops everything.
+
 ## 1.9 — 2026-12-13
 - The time typing cost you is now a small table at the top of Typing Nag's menu: Lost (in yellow), Typing and Voice, for today and this week. You see what you typed, what saying it would have taken, and the difference, in short times like 1h 42m.
 

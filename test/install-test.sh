@@ -130,8 +130,9 @@ ok "A no errors from the hub" '! grep -q "vibe-toolkit:\|init.lua failed" "${LOG
 
 echo "== B: status, through the link in Homebrew's bin"
 out=$(bash "${T}/brew/bin/vibe-toolkit" 2>&1); show "${out}"
-ok "B lists both tools as on" '[[ "${out}" == *"Typing Nag           ${TN}        ${TN}        on"* && "${out}" == *"Language Fix         ${LF}        ${LF}        on"* ]]'
-ok "B telegram not installed" '[[ "${out}" == *"Telegram Mic Fix     -          ${TMF}        not installed"* ]]'
+row() { printf '  %-20s %-10s %-10s %s' "$@"; }  # a line of the status table, padded like the command pads it
+ok "B lists both tools as on" '[[ "${out}" == *"$(row "Typing Nag" "${TN}" "${TN}" on)"* && "${out}" == *"$(row "Language Fix" "${LF}" "${LF}" on)"* ]]'
+ok "B telegram not installed" '[[ "${out}" == *"$(row "Telegram Mic Fix" - "${TMF}" "not installed")"* ]]'
 ok "B health checks" '[[ "${out}" == *"✓ Hammerspoon is running"* && "${out}" == *"✓ Hammerspoon has Accessibility permission"* ]]'
 set_setting vibeToolkit.language-fix.off 1 b:1
 p=$(( $(date +%s) + 1800 )); set_setting vibeToolkit.typing-nag.pausedUntil "${p}" "n:${p}"
@@ -224,7 +225,7 @@ ok "K both move in, even though only one was named" '[[ "${out}" == *"Moving Typ
 ok "K what's new lists each version since 1.0" '[[ "${out}" == *"What'"'"'s new in Language Fix since 1.0:"$'"'"'\n'"'"'"  ${LF}"* && "${out}" == *"    • Layout Fix is now called Language Fix"* ]]'
 ok "K old lines and files gone, configs moved" '[ "$(hs_lines "-- layout-fix")" = 0 ] && [ ! -e "$(H)/layout-fix.lua" ] && grep -q "lf" "$(R)/config/language-fix.lua" && [ -z "$(setting layoutFix.loadedAt)" ]'
 ok "K the old layout-fix files went to the Trash under their old names" '[ -f "${HOME}/.Trash/layout-fix.lua" ] && [ -f "${HOME}/.Trash/layout-fix-config.lua" ] && [ -f "${HOME}/.Trash/layout-fix-uninstall.sh" ]'
-ok "K status lists it as Language Fix, on" '[[ "$(vt)" == *"Language Fix         ${LF}        ${LF}        on"* ]]'
+ok "K status lists it as Language Fix, on" '[[ "$(vt)" == *"$(row "Language Fix" "${LF}" "${LF}" on)"* ]]'
 ok "K marker converted" '[ -f "$(H)/.vibe-toolkit-installed-hammerspoon" ] && [ ! -f "$(H)/.layout-fix-installed-hammerspoon" ]'
 
 echo "== L: update through git"

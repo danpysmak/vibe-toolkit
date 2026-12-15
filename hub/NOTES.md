@@ -37,12 +37,19 @@ Raycast as the control surface (another app; Raycast can't run the tools).
 - **Only Typing Nag pauses** (2026-12-03; `pause=yes` in `tool.conf`). The other tools have just
   Turn Off / Turn On. Pause All and Resume All are gone. (1.0–1.1 gave every tool a pause; a pause
   left on a tool that can't pause any more is cleared at load.)
+- **Paused isn't off** (1.5, 2026-12-15): a tool can keep a quiet part going while it's paused.
+  If it has `pause()`, the hub calls that instead of `stop()` when it's paused (also at load
+  during a pause), and `stop()` when it's turned off, paused or not. Typing Nag uses it to keep
+  counting your typing for its table while it doesn't nag (owner: "the whole point is how much
+  you lost to typing in total, regardless of the circumstances"). Turn Off still stops
+  everything: a tool that says Off doesn't watch anything. A paused tool is never unseen: its row
+  says "Paused until …" and the bag has the dot.
 - **Quick actions sit right under their tool's row, indented** (2026-12-03): things used often
   are one click away, not in the submenu. Typing Nag's Pause for 1 Hour / Resume Now is one; a
   tool can add its own with `quick()`. They're plain items with `indent = 1` and a blank image the
   size of a row icon, so their text starts under the tool's name and steps one level in. They
   aren't repeated in the submenu, but they are in a tool's own icon's menu (no list there).
-- **The bag's dot means "something is paused"** (2026-12-03): temporarily off, coming back by
+- **The bag's dot means "something is paused"** (2026-12-03): temporarily quiet, coming back by
   itself. A tool you turned off doesn't change the icon (the owner keeps Telegram Mic Fix off on
   a Mac without the JOUNIVO), and neither does a tool that didn't load (its row says so). Greyed
   out = nothing at all is running.

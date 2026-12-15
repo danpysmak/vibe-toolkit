@@ -134,19 +134,24 @@ local function setError(t, msg)
   hs.settings.set(KEY .. t.id .. ".loaded", "error: " .. msg)
 end
 
--- Starts or stops a tool so it matches its state. An app tool is left alone until it has said
--- what state it's in (so a reload never overrides what you chose in the app itself).
+-- Starts or stops a tool so it matches its state. A tool that pauses can keep a quiet part going
+-- while it's paused (Typing Nag keeps counting your typing): if it has pause(), that's called
+-- instead of stop() when it's paused, also at load during a pause, and stop() still comes when
+-- it's turned off, paused or not. An app tool is left alone until it has said what state it's in
+-- (so a reload never overrides what you chose in the app itself).
 local function apply(t)
   if not t.mod then return end
   if t.app and not t.app.info then return end
-  local want = stateOf(t) == "on"
-  if want == t.running then return end
-  local ok, err = pcall(want and t.mod.start or t.mod.stop)
+  local st = stateOf(t)
+  local want = st == "on"
+  local quiet = st == "paused" and type(t.mod.pause) == "function"
+  if want == t.running and quiet == (t.quiet or false) then return end
+  local ok, err = pcall(want and t.mod.start or quiet and t.mod.pause or t.mod.stop)
   if ok then
-    t.running = want
+    t.running, t.quiet = want, quiet
   else
-    t.running = false
-    setError(t, (want and "couldn't start: " or "couldn't stop: ") .. tostring(err))
+    t.running, t.quiet = false, false
+    setError(t, (want and "couldn't start: " or quiet and "couldn't pause: " or "couldn't stop: ") .. tostring(err))
   end
 end
 

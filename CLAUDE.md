@@ -141,6 +141,8 @@ on uninstall), `password` (`yes` if it asks for one). The installed copy gets `v
 `refresh()` to redraw its icon/menu). It returns a table with `start()` and `stop()` (required;
 `stop` undoes everything `start` did) and optionally `status()` (grey line(s) atop its menu; a
 line can be `hs.styledtext` for columns or color, with its grey set too, like Typing Nag's table),
+`pause()` (a tool with `pause=yes` only: called instead of `stop()` while it's paused, to keep a
+quiet part going, like Typing Nag's counting; `stop()` still comes on Turn Off),
 `badge()` (text drawn next to its own icon, if it has one), `menu()` (its own items: put its
 settings here, saved in `hs.settings`, winning over the settings file) and `quick()` (actions
 used often, shown indented right under its row). Create watchers and

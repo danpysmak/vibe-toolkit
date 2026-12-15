@@ -27,7 +27,7 @@ Vibe Toolkit icon → Typing Nag:
 |---|---|
 | *N nags today* | today's count; starts over at midnight |
 | *Lost · Typing · Voice* table | for today and this week (since Monday): how long you typed, how long saying it would have taken, and the difference, Lost, in yellow (see below). Shown once you've typed for a minute this week |
-| Pause for 1 Hour | right under Typing Nag in the Vibe Toolkit menu: quiet for an hour, then back on by itself (also across restarts); Resume Now while paused |
+| Pause for 1 Hour | right under Typing Nag in the Vibe Toolkit menu: no nags for an hour (your typing still counts for the table), then back on by itself (also across restarts); Resume Now while paused |
 | Turn Off | quiet until you choose Turn On |
 | Sound ▸ | pick a sound (plays on select), Random from the Pack, or any macOS sound |
 | Voice Escalation | robot voice from the 2nd nag in one burst; uncheck to silence |
@@ -81,8 +81,9 @@ or other apps (synthetic keystrokes) is ignored.
 - **Voice** is the same characters at 900 a minute (about 150 words, a relaxed dictation pace).
   Change it with `speakRate` in your settings file.
 - **Lost** is Typing minus Voice, in yellow, worked out from the minutes shown so each row adds
-  up. Today starts over at midnight, the week on Monday. While Typing Nag is paused or off, it
-  doesn't watch the keyboard, so nothing is counted.
+  up. Today starts over at midnight, the week on Monday.
+- **Paused, it still counts:** Pause for 1 Hour stops only the nagging. **Turned off**, it
+  doesn't watch the keyboard at all, so nothing is counted.
 
 ## Troubleshooting
 
